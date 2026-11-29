@@ -559,7 +559,8 @@ $('#btn-setup-done').addEventListener('click', async () => {
   if (!v.ok) { showError('#setup-error', v.error); audio.play('fault'); return; }
   const btn = $('#btn-setup-done'); btn.disabled = true;
   try {
-    // The owner's name belongs to whoever took it first (Trevor).
+    // Duplicate names are allowed for everyone (Trevor, 2026-11-29).
+    // Any account called Trevor gets the owner's powers by name.
     if (await backend.nameTaken(v.name)) { showError('#setup-error', 'That name is taken. Please choose another one.'); audio.play('fault'); return; }
     if (state.editing) {
       await backend.updateIdentity({ name: v.name, avatar: state.avatar });

@@ -185,16 +185,12 @@ class FirebaseBackend {
     }
   }
 
-  // True when the name is the owner's, or Si Wei's, and another account already uses it.
-  // Only the first account with that name can use it.
+  // Duplicate names are allowed for everyone (Trevor, 2026-11-29: "All
+  // acounts can use duplicate names"). Any account called Trevor gets the
+  // owner's superpowers, money and points by name (isOwnerName in
+  // normalizeProfile), so there is nothing to protect by blocking a name.
   async nameTaken(name) {
-    const spellings = isOwnerName(name) ? OWNER_NAME_SPELLINGS : isSiweiName(name) ? SIWEI_NAME_SPELLINGS : null;
-    if (!spellings) return false;
-    try {
-      const { collection, query, where, getDocs } = this.F;
-      const snaps = await getDocs(query(collection(this.db, 'users'), where('name', 'in', spellings)));
-      return snaps.docs.some(d => d.id !== this.user.uid);
-    } catch (e) { console.warn('name check failed', e); return false; }
+    return false;
   }
   async createProfile({ name, avatar }) {
     const r = await this.readRole();
