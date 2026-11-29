@@ -5,11 +5,11 @@ import { rrect } from '../art.js';
 import { drawBanner } from '../fx.js';
 
 const DIFF = {
-  rookie: { target: 5, fall: 120, speed: 280 },
-  pro: { target: 6, fall: 135, speed: 280 },
-  legend: { target: 7, fall: 150, speed: 280 },
+  rookie: { target: 6, fall: 120, speed: 280 },
+  pro: { target: 8, fall: 135, speed: 280 },
+  legend: { target: 9, fall: 150, speed: 280 },
   boost: { target: 4, fall: 100, speed: 340 },   // Trevor: easy game, slow crumbs, fast ant
-  tough: { target: 8, fall: 170, speed: 230 },   // others: hard game, fast crumbs, slow ant
+  tough: { target: 10, fall: 170, speed: 230 },   // others: hard game, fast crumbs, slow ant
 };
 const GROUND_Y = 640;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));

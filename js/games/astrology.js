@@ -5,11 +5,11 @@ import { rrect } from '../art.js';
 import { drawBanner } from '../fx.js';
 
 const DIFF = {
-  rookie: { target: 12, constellations: 5, starsPer: 4 },
-  pro: { target: 14, constellations: 5, starsPer: 4 },
-  legend: { target: 16, constellations: 5, starsPer: 4 },
+  rookie: { target: 15, constellations: 5, starsPer: 4 },
+  pro: { target: 18, constellations: 5, starsPer: 4 },
+  legend: { target: 20, constellations: 5, starsPer: 4 },
   boost: { target: 10, constellations: 5, starsPer: 4 },   // Trevor: easy game
-  tough: { target: 18, constellations: 5, starsPer: 4 },   // others: hard game
+  tough: { target: 22, constellations: 5, starsPer: 4 },   // others: hard game
 };
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 // 12 stars scattered across the night sky (kept clear of the button).

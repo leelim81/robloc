@@ -5,11 +5,11 @@ import { rrect } from '../art.js';
 import { drawBanner } from '../fx.js';
 
 const DIFF = {
-  rookie: { target: 4, rounds: 8 },
-  pro: { target: 5, rounds: 8 },
-  legend: { target: 6, rounds: 8 },
+  rookie: { target: 5, rounds: 8 },
+  pro: { target: 6, rounds: 8 },
+  legend: { target: 8, rounds: 8 },
   boost: { target: 3, rounds: 8 },   // Trevor: easy game, low goal
-  tough: { target: 7, rounds: 8 },   // others: hard game, high goal
+  tough: { target: 9, rounds: 8 },   // others: hard game, high goal
 };
 // Body parts: name, emoji, position, hit radius. Small precise parts
 // are checked first when tapping, so the eye never loses to the head.

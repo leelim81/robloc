@@ -30,387 +30,386 @@ import aquarium from './games/aquarium.js';
 import archaeologist from './games/archaeologist.js';
 import astrology from './games/astrology.js';
 import astronaut from './games/astronaut.js';
+import racing from './games/racing.js';
+import treasurehunt from './games/treasurehunt.js';
+import swimming from './games/swimming.js';
+import dance from './games/dance.js';
+import gardening from './games/gardening.js';
+import baking from './games/baking.js';
+import skateboard from './games/skateboard.js';
+import hideandseek from './games/hideandseek.js';
+import magic from './games/magic.js';
+import space from './games/space.js';
+import volleyball from './games/volleyball.js';
+import tennis from './games/tennis.js';
+import hockey from './games/hockey.js';
+import boxing from './games/boxing.js';
+import karate from './games/karate.js';
+import yoga from './games/yoga.js';
+import running from './games/running.js';
+import cycling from './games/cycling.js';
+import climbing from './games/climbing.js';
+import surfing from './games/surfing.js';
+import skiing from './games/skiing.js';
+import snowboarding from './games/snowboarding.js';
+import iceskating from './games/iceskating.js';
+import diving from './games/diving.js';
+import sailing from './games/sailing.js';
+import flying from './games/flying.js';
+import driving from './games/driving.js';
+import train from './games/train.js';
+import building from './games/building.js';
+import painting from './games/painting.js';
+import music from './games/music.js';
+import singing from './games/singing.js';
+import chess from './games/chess.js';
+import puzzle from './games/puzzle.js';
+import memory from './games/memory.js';
+import dominoes from './games/dominoes.js';
+import fencing from './games/fencing.js';
+import badminton from './games/badminton.js';
+import cricket from './games/cricket.js';
+import rugby from './games/rugby.js';
+import lacrosse from './games/lacrosse.js';
+import tabletennis from './games/tabletennis.js';
+import pool from './games/pool.js';
+import horseriding from './games/horseriding.js';
+import camping from './games/camping.js';
+import picnic from './games/picnic.js';
+import zoo from './games/zoo.js';
+import farm from './games/farm.js';
+import circus from './games/circus.js';
+import puppetshow from './games/puppetshow.js';
+import storytelling from './games/storytelling.js';
+import science from './games/science.js';
+import robot from './games/robot.js';
+import dinosaur from './games/dinosaur.js';
+import pirate from './games/pirate.js';
+import knight from './games/knight.js';
+import ninja from './games/ninja.js';
+import superhero from './games/superhero.js';
+import detective from './games/detective.js';
+import doctor from './games/doctor.js';
+import vet from './games/vet.js';
+import teacher from './games/teacher.js';
+import writer from './games/writer.js';
+import photographer from './games/photographer.js';
+import librarian from './games/librarian.js';
+import postman from './games/postman.js';
+import mechanic from './games/mechanic.js';
+import hairdresser from './games/hairdresser.js';
+import fashion from './games/fashion.js';
+import jeweller from './games/jeweller.js';
+import toymaker from './games/toymaker.js';
+import candymaker from './games/candymaker.js';
+import icecreammaker from './games/icecreammaker.js';
+import pizzamaker from './games/pizzamaker.js';
+import burgermaker from './games/burgermaker.js';
+import sushimaker from './games/sushimaker.js';
+import juicemaker from './games/juicemaker.js';
+import popcorn from './games/popcorn.js';
+import movie from './games/movie.js';
+import comedian from './games/comedian.js';
+import clown from './games/clown.js';
+import juggler from './games/juggler.js';
+import strongman from './games/strongman.js';
+import firefighter from './games/firefighter.js';
+import lifeguard from './games/lifeguard.js';
+import parkranger from './games/parkranger.js';
+import explorer from './games/explorer.js';
+import geologist from './games/geologist.js';
+import astronomer from './games/astronomer.js';
+import biologist from './games/biologist.js';
+import chemist from './games/chemist.js';
+import inventor from './games/inventor.js';
+import engineer from './games/engineer.js';
+import busdriver from './games/busdriver.js';
+import taxidriver from './games/taxidriver.js';
+import snowman from './games/snowman.js';
+import sandcastle from './games/sandcastle.js';
+import kite from './games/kite.js';
+import balloon from './games/balloon.js';
+import bubble from './games/bubble.js';
+import snowball from './games/snowball.js';
+import snowcone from './games/snowcone.js';
+import lemonade from './games/lemonade.js';
+import donutshop from './games/donutshop.js';
+import chocolate from './games/chocolate.js';
+import cakeshop from './games/cakeshop.js';
+import bread from './games/bread.js';
+import noodleshop from './games/noodleshop.js';
+import sandwichshop from './games/sandwichshop.js';
+import fruitshop from './games/fruitshop.js';
+import flowershop from './games/flowershop.js';
+import petshop from './games/petshop.js';
+import bookshop from './games/bookshop.js';
+import guitar from './games/guitar.js';
+import piano from './games/piano.js';
+import drums from './games/drums.js';
+import violin from './games/violin.js';
+import trumpet from './games/trumpet.js';
+import flute from './games/flute.js';
+import harp from './games/harp.js';
+import karaoke from './games/karaoke.js';
+import disco from './games/disco.js';
+import party from './games/party.js';
+import birthday from './games/birthday.js';
+import christmas from './games/christmas.js';
+import halloween from './games/halloween.js';
+import easter from './games/easter.js';
+import newyear from './games/newyear.js';
+import carnival from './games/carnival.js';
+import rollercoaster from './games/rollercoaster.js';
+import merrygoround from './games/merrygoround.js';
+import bumpercars from './games/bumpercars.js';
+import hauntedhouse from './games/hauntedhouse.js';
+import escaperoom from './games/escaperoom.js';
+import lasertag from './games/lasertag.js';
+import waterfight from './games/waterfight.js';
+import trampoline from './games/trampoline.js';
+import playground from './games/playground.js';
+import sandbox from './games/sandbox.js';
+import swing from './games/swing.js';
+import seesaw from './games/seesaw.js';
+import tugofwar from './games/tugofwar.js';
+import hopscotch from './games/hopscotch.js';
+import hulahoop from './games/hulahoop.js';
+import yoyo from './games/yoyo.js';
+import butterfly from './games/butterfly.js';
+import ladybug from './games/ladybug.js';
+import bee from './games/bee.js';
+import spider from './games/spider.js';
+import snake from './games/snake.js';
+import frog from './games/frog.js';
+import turtle from './games/turtle.js';
+import hamster from './games/hamster.js';
+import parrot from './games/parrot.js';
+import owl from './games/owl.js';
+import eagle from './games/eagle.js';
+import penguin from './games/penguin.js';
+import polarbear from './games/polarbear.js';
+import panda from './games/panda.js';
+import koala from './games/koala.js';
+import monkey from './games/monkey.js';
+import elephant from './games/elephant.js';
+import giraffe from './games/giraffe.js';
+import tiger from './games/tiger.js';
+import zebra from './games/zebra.js';
+import hippo from './games/hippo.js';
+import rhino from './games/rhino.js';
+import crocodile from './games/crocodile.js';
+import shark from './games/shark.js';
+import whale from './games/whale.js';
+import dolphin from './games/dolphin.js';
+import octopus from './games/octopus.js';
+import crab from './games/crab.js';
+import starfish from './games/starfish.js';
+import jellyfish from './games/jellyfish.js';
+import coral from './games/coral.js';
+import shell from './games/shell.js';
+import mermaid from './games/mermaid.js';
+import unicorn from './games/unicorn.js';
+import dragon from './games/dragon.js';
+import phoenix from './games/phoenix.js';
+import wizard from './games/wizard.js';
+import witch from './games/witch.js';
+import vampire from './games/vampire.js';
+import zombie from './games/zombie.js';
+import werewolf from './games/werewolf.js';
+import skeleton from './games/skeleton.js';
+import frankenstein from './games/frankenstein.js';
+import ufo from './games/ufo.js';
+import moon from './games/moon.js';
+import sun from './games/sun.js';
+import cloud from './games/cloud.js';
+import rain from './games/rain.js';
+import rainbow from './games/rainbow.js';
+import lightning from './games/lightning.js';
+import thunder from './games/thunder.js';
+import wind from './games/wind.js';
+import tornado from './games/tornado.js';
+import volcano from './games/volcano.js';
+import mountain from './games/mountain.js';
+import jungle from './games/jungle.js';
+import river from './games/river.js';
+import waterfall from './games/waterfall.js';
+import cave from './games/cave.js';
+import mine from './games/mine.js';
+import crystal from './games/crystal.js';
+import mirror from './games/mirror.js';
+import clock from './games/clock.js';
+import calendar from './games/calendar.js';
+import globe from './games/globe.js';
+import flag from './games/flag.js';
+import crown from './games/crown.js';
+import throne from './games/throne.js';
+import castle from './games/castle.js';
+import palace from './games/palace.js';
+import temple from './games/temple.js';
+import church from './games/church.js';
+import shrine from './games/shrine.js';
+import bridge from './games/bridge.js';
+import tunnel from './games/tunnel.js';
+import road from './games/road.js';
+import trafficlight from './games/trafficlight.js';
+import stopsign from './games/stopsign.js';
+import parking from './games/parking.js';
+import gasstation from './games/gasstation.js';
+import carwash from './games/carwash.js';
+import tire from './games/tire.js';
+import helmet from './games/helmet.js';
+import gloves from './games/gloves.js';
+import boots from './games/boots.js';
+import hat from './games/hat.js';
+import glasses from './games/glasses.js';
+import watch from './games/watch.js';
+import wallet from './games/wallet.js';
+import backpack from './games/backpack.js';
+import umbrella from './games/umbrella.js';
+import sunglasses from './games/sunglasses.js';
+import scarf from './games/scarf.js';
+import socks from './games/socks.js';
+import shoes from './games/shoes.js';
+import slippers from './games/slippers.js';
+import sandals from './games/sandals.js';
+import ferry from './games/ferry.js';
+import submarine from './games/submarine.js';
+import cruise from './games/cruise.js';
+import speedboat from './games/speedboat.js';
+import kayak from './games/kayak.js';
+import glider from './games/glider.js';
+import helicopter from './games/helicopter.js';
+import tram from './games/tram.js';
+import metro from './games/metro.js';
+import monorail from './games/monorail.js';
+import cablecar from './games/cablecar.js';
+import funicular from './games/funicular.js';
+import rickshaw from './games/rickshaw.js';
+import scooter from './games/scooter.js';
+import rollerskates from './games/rollerskates.js';
+import trapeze from './games/trapeze.js';
+import sparkler from './games/sparkler.js';
+import lantern from './games/lantern.js';
+import candle from './games/candle.js';
+import torch from './games/torch.js';
+import campfire from './games/campfire.js';
+import magnifyingglass from './games/magnifyingglass.js';
+import dna from './games/dna.js';
+import atom from './games/atom.js';
+import satellite from './games/satellite.js';
+import mars from './games/mars.js';
+import galaxy from './games/galaxy.js';
+import comet from './games/comet.js';
+import eclipse from './games/eclipse.js';
+import aurora from './games/aurora.js';
+import timemachine from './games/timemachine.js';
+import portal from './games/portal.js';
+import dream from './games/dream.js';
+import nightmare from './games/nightmare.js';
+import sleep from './games/sleep.js';
+import pillow from './games/pillow.js';
+import treehouse from './games/treehouse.js';
+import igloo from './games/igloo.js';
+import frost from './games/frost.js';
+import sled from './games/sled.js';
+import snowmobile from './games/snowmobile.js';
+import policecar from './games/policecar.js';
+import garbagetruck from './games/garbagetruck.js';
+import foodtruck from './games/foodtruck.js';
+import weightlifting from './games/weightlifting.js';
+import rowing from './games/rowing.js';
+import handball from './games/handball.js';
+import waterpolo from './games/waterpolo.js';
+import mountaineering from './games/mountaineering.js';
+import drawing from './games/drawing.js';
+import sculpting from './games/sculpting.js';
+import pottery from './games/pottery.js';
+import knitting from './games/knitting.js';
+import sewing from './games/sewing.js';
+import embroidery from './games/embroidery.js';
+import origami from './games/origami.js';
+import calligraphy from './games/calligraphy.js';
+import graffiti from './games/graffiti.js';
+import mural from './games/mural.js';
+import collage from './games/collage.js';
+import scrapbook from './games/scrapbook.js';
+import diary from './games/diary.js';
+import poetry from './games/poetry.js';
+import songwriting from './games/songwriting.js';
+import dj from './games/dj.js';
+import breakdance from './games/breakdance.js';
+import ballet from './games/ballet.js';
+import tapdance from './games/tapdance.js';
+import jazz from './games/jazz.js';
+import rock from './games/rock.js';
+import palmreading from './games/palmreading.js';
+import horoscope from './games/horoscope.js';
+import zodiac from './games/zodiac.js';
+import fengshui from './games/fengshui.js';
+import meditation from './games/meditation.js';
+import geocaching from './games/geocaching.js';
+import galleon from './games/galleon.js';
+import captain from './games/captain.js';
+import shipwright from './games/shipwright.js';
+import trench from './games/trench.js';
+import blizzard from './games/blizzard.js';
+import geothermal from './games/geothermal.js';
+import hotspring from './games/hotspring.js';
+import steamroom from './games/steamroom.js';
+import spa from './games/spa.js';
+import massage from './games/massage.js';
+import manicure from './games/manicure.js';
+import pedicure from './games/pedicure.js';
+import makeup from './games/makeup.js';
+import shave from './games/shave.js';
+import shampoo from './games/shampoo.js';
+import toothbrush from './games/toothbrush.js';
+import floss from './games/floss.js';
+import pharmacist from './games/pharmacist.js';
+import nurse from './games/nurse.js';
+import surgeon from './games/surgeon.js';
+import paramedic from './games/paramedic.js';
+import firstaid from './games/firstaid.js';
+import cpr from './games/cpr.js';
+import blooddonation from './games/blooddonation.js';
+import organdonation from './games/organdonation.js';
+import brain from './games/brain.js';
+import lungs from './games/lungs.js';
+import eyes from './games/eyes.js';
+import ears from './games/ears.js';
+import nose from './games/nose.js';
+import mouth from './games/mouth.js';
+import tongue from './games/tongue.js';
+import hand from './games/hand.js';
+import finger from './games/finger.js';
+import thumb from './games/thumb.js';
+import knee from './games/knee.js';
+import heel from './games/heel.js';
+import calf from './games/calf.js';
+import thigh from './games/thigh.js';
+import seaplane from './games/seaplane.js';
+import bmx from './games/bmx.js';
+import croquet from './games/croquet.js';
+import horseshoes from './games/horseshoes.js';
+import cornhole from './games/cornhole.js';
 
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
-const GAMES = [soccer, pickleball, baseball, guessprice, prizemachine, prizemachine2, maze, cooking, bowling, basketball, archery, darts, fishing, golf, acrobat, actor, alien, ambulance, anatomy, ant, aquarium, archaeologist, astrology, astronaut, mall];
+const GAMES = [soccer, pickleball, baseball, guessprice, prizemachine, prizemachine2, maze, cooking, bowling, basketball, archery, darts, fishing, golf, acrobat, actor, alien, ambulance, anatomy, ant, aquarium, archaeologist, astrology, astronaut, racing, treasurehunt, swimming, dance, gardening, baking, skateboard, hideandseek, magic, space, volleyball, tennis, hockey, boxing, karate, yoga, running, cycling, climbing, surfing, skiing, snowboarding, iceskating, diving, sailing, flying, driving, train, building, painting, music, singing, chess, puzzle, memory, dominoes, fencing, badminton, cricket, rugby, lacrosse, tabletennis, pool, horseriding, camping, picnic, zoo, farm, circus, puppetshow, storytelling, science, robot, dinosaur, pirate, knight, ninja, superhero, detective, doctor, vet, teacher, writer, photographer, librarian, postman, mechanic, hairdresser, fashion, jeweller, toymaker, candymaker, icecreammaker, pizzamaker, burgermaker, sushimaker, juicemaker, popcorn, movie, comedian, clown, juggler, strongman, firefighter, lifeguard, parkranger, explorer, geologist, astronomer, biologist, chemist, inventor, engineer, busdriver, taxidriver, snowman, sandcastle, kite, balloon, bubble, snowball, snowcone, lemonade, donutshop, chocolate, cakeshop, bread, noodleshop, sandwichshop, fruitshop, flowershop, petshop, bookshop, guitar, piano, drums, violin, trumpet, flute, harp, karaoke, disco, party, birthday, christmas, halloween, easter, newyear, carnival, rollercoaster, merrygoround, bumpercars, hauntedhouse, escaperoom, lasertag, waterfight, trampoline, playground, sandbox, swing, seesaw, tugofwar, hopscotch, hulahoop, yoyo, butterfly, ladybug, bee, spider, snake, frog, turtle, hamster, parrot, owl, eagle, penguin, polarbear, panda, koala, monkey, elephant, giraffe, tiger, zebra, hippo, rhino, crocodile, shark, whale, dolphin, octopus, crab, starfish, jellyfish, coral, shell, mermaid, unicorn, dragon, phoenix, wizard, witch, vampire, zombie, werewolf, skeleton, frankenstein, ufo, moon, sun, cloud, rain, rainbow, lightning, thunder, wind, tornado, volcano, mountain, jungle, river, waterfall, cave, mine, crystal, mirror, clock, calendar, globe, flag, crown, throne, castle, palace, temple, church, shrine, bridge, tunnel, road, trafficlight, stopsign, parking, gasstation, carwash, tire, helmet, gloves, boots, hat, glasses, watch, wallet, backpack, umbrella, sunglasses, scarf, socks, shoes, slippers, sandals, ferry, submarine, cruise, speedboat, kayak, glider, helicopter, tram, metro, monorail, cablecar, funicular, rickshaw, scooter, rollerskates, trapeze, sparkler, lantern, candle, torch, campfire, magnifyingglass, dna, atom, satellite, mars, galaxy, comet, eclipse, aurora, timemachine, portal, dream, nightmare, sleep, pillow, treehouse, igloo, frost, sled, snowmobile, policecar, garbagetruck, foodtruck, weightlifting, rowing, handball, waterpolo, mountaineering, drawing, sculpting, pottery, knitting, sewing, embroidery, origami, calligraphy, graffiti, mural, collage, scrapbook, diary, poetry, songwriting, dj, breakdance, ballet, tapdance, jazz, rock, palmreading, horoscope, zodiac, fengshui, meditation, geocaching, galleon, captain, shipwright, trench, blizzard, geothermal, hotspring, steamroom, spa, massage, manicure, pedicure, makeup, shave, shampoo, toothbrush, floss, pharmacist, nurse, surgeon, paramedic, firstaid, cpr, blooddonation, organdonation, brain, lungs, eyes, ears, nose, mouth, tongue, hand, finger, thumb, knee, heel, calf, thigh, seaplane, bmx, croquet, horseshoes, cornhole, mall];
 // Hunted lives on its own now (Trevor: "delete the one in Robloc, put
 // it in the new Robloc hunted"). It is NOT in the hub. Open it at
 // ?hunted=1 (or hunted.html) — a standalone Hunted with only one game.
 const HUNTED_MODE = new URLSearchParams(location.search).has('hunted');
-const COMING = [['Racing', '🏎️', 'Race your car and be the fastest — coming soon!'], ['Treasure Hunt', '🗺️', 'Find the hidden treasure — coming soon!'], ['Swimming', '🏊', 'Splash and race in the pool — coming soon!'],
-  ['Dance', '💃', 'Dance to the music and hit the moves — coming soon!'],
-  ['Gardening', '🌱', 'Plant seeds and grow a garden — coming soon!'],
-  ['Baking', '🧁', 'Bake yummy cakes and cookies — coming soon!'],
-  ['Skateboard', '🛹', 'Ride your skateboard and do cool tricks — coming soon!'],
-  ['Hide and Seek', '🙈', 'Hide and seek with your friends — coming soon!'],
-  ['Magic', '✨', 'Learn magic tricks and cast spells — coming soon!'],
-  ['Space', '🚀', 'Fly to space and visit the stars — coming soon!'],
-  ['Volleyball', '🏐', 'Bump, set and spike — coming soon!'],
-  ['Tennis', '🎾', 'Serve and smash on the court — coming soon!'],
-  
-  ['Hockey', '🏒', 'Skate fast and score goals — coming soon!'],
-  ['Boxing', '🥊', 'Put on your gloves and box — coming soon!'],
-  ['Karate', '🥋', 'Learn karate moves — coming soon!'],
-  ['Yoga', '🧘', 'Stretch and breathe — coming soon!'],
-  ['Running', '🏃', 'Run fast and win the race — coming soon!'],
-  ['Cycling', '🚴', 'Ride your bike and race — coming soon!'],
-  ['Climbing', '🧗', 'Climb to the very top — coming soon!'],
-  ['Surfing', '🏄', 'Ride the waves — coming soon!'],
-  ['Skiing', '⛷️', 'Ski down the mountain — coming soon!'],
-  ['Snowboarding', '🏂', 'Shred the snow — coming soon!'],
-  ['Ice Skating', '⛸️', 'Skate and spin on the ice — coming soon!'],
-  ['Diving', '🤿', 'Dive deep and find treasure — coming soon!'],
-  ['Sailing', '⛵', 'Sail your boat across the sea — coming soon!'],
-  ['Flying', '✈️', 'Fly a plane through the clouds — coming soon!'],
-  ['Driving', '🚗', 'Drive your car around town — coming soon!'],
-  ['Train', '🚂', 'Drive a train and toot the horn — coming soon!'],
-  ['Building', '🏗️', 'Build a big tower — coming soon!'],
-  ['Painting', '🎨', 'Paint a beautiful picture — coming soon!'],
-  ['Music', '🎵', 'Make music and play songs — coming soon!'],
-  ['Singing', '🎤', 'Sing your favourite songs — coming soon!'],
-  ['Chess', '♟️', 'Play chess and checkmate the king — coming soon!'],
-  ['Puzzle', '🧩', 'Solve a big jigsaw puzzle — coming soon!'],
-  ['Memory', '🃏', 'Flip the cards and find the pairs — coming soon!'],
-  ['Dominoes', '🎲', 'Line up the dominoes and knock them down — coming soon!'],
-  
-  ['Fencing', '🤺', 'Fence with a sword — coming soon!'],
-  ['Badminton', '🏸', 'Hit the shuttlecock over the net — coming soon!'],
-  ['Cricket', '🏏', 'Bat and bowl in a cricket match — coming soon!'],
-  ['Rugby', '🏉', 'Run with the ball and score a try — coming soon!'],
-  ['Lacrosse', '🥍', 'Catch and throw with your stick — coming soon!'],
-  ['Table Tennis', '🏓', 'Ping pong fast and fun — coming soon!'],
-  
-  ['Pool', '🎱', 'Play pool and sink the balls — coming soon!'],
-  ['Horse Riding', '🐴', 'Ride a horse and jump — coming soon!'],
-  ['Camping', '⛺', 'Camp under the stars — coming soon!'],
-  ['Picnic', '🧺', 'Have a picnic in the park — coming soon!'],
-  ['Zoo', '🦁', 'Visit the zoo animals — coming soon!'],
-  ['Farm', '🚜', 'Grow crops and feed the animals — coming soon!'],
-  ['Circus', '🎪', 'Join the circus show — coming soon!'],
-  ['Puppet Show', '🎭', 'Put on a puppet show — coming soon!'],
-  ['Storytelling', '📖', 'Tell a story and act it out — coming soon!'],
-  ['Science', '🔬', 'Do fun science experiments — coming soon!'],
-  ['Robot', '🤖', 'Build a robot and make it move — coming soon!'],
-  ['Dinosaur', '🦕', 'Meet the dinosaurs — coming soon!'],
-  ['Pirate', '🏴‍☠️', 'Sail with pirates and find gold — coming soon!'],
-  ['Knight', '⚔️', 'Be a brave knight — coming soon!'],
-  ['Ninja', '🥷', 'Train to be a ninja — coming soon!'],
-  ['Superhero', '🦸', 'Be a superhero and save the day — coming soon!'],
-  ['Detective', '🕵️', 'Solve the mystery — coming soon!'],
-  ['Doctor', '🩺', 'Be a doctor and help people — coming soon!'],
+const COMING = [,
   ,
-  ['Vet', '🐾', 'Be a vet and help sick animals — coming soon!'],
-  ['Teacher', '👩‍🏫', 'Be a teacher and teach a class — coming soon!'],
-  ['Writer', '✍️', 'Write a story and make a book — coming soon!'],
-  ['Photographer', '📸', 'Take photos and make a picture book — coming soon!'],
-  ['Librarian', '📚', 'Work in a library and find books — coming soon!'],
-  ['Postman', '📮', 'Deliver letters around town — coming soon!'],
-  ['Mechanic', '🔧', 'Fix cars and machines — coming soon!'],
-  ['Hairdresser', '💇', 'Cut hair and make cool styles — coming soon!'],
-  ['Fashion', '👗', 'Design clothes and dress up — coming soon!'],
-  ['Jeweller', '💎', 'Make shiny jewels — coming soon!'],
-  ['Toy Maker', '🧸', 'Make toys for kids — coming soon!'],
-  ['Candy Maker', '🍬', 'Make yummy candy — coming soon!'],
-  ['Ice Cream Maker', '🍦', 'Make ice cream sundaes — coming soon!'],
-  ['Pizza Maker', '🍕', 'Make pizzas and deliver them — coming soon!'],
-  ['Burger Maker', '🍔', 'Make burgers and serve them — coming soon!'],
-  ['Sushi Maker', '🍣', 'Make sushi rolls — coming soon!'],
-  ['Juice Maker', '🧃', 'Make fresh juice — coming soon!'],
-  ['Popcorn', '🍿', 'Pop popcorn for movie night — coming soon!'],
-  ['Movie', '🎬', 'Make a movie and be a star — coming soon!'],
   ,
-  ['Comedian', '😂', 'Tell jokes and make people laugh — coming soon!'],
-  ['Clown', '🤡', 'Be a funny clown — coming soon!'],
   ,
-  ['Juggler', '🤹', 'Juggle balls and clubs — coming soon!'],
-  ['Strongman', '💪', 'Lift heavy weights — coming soon!'],
-  ['Firefighter', '🚒', 'Be a firefighter and save the day — coming soon!'],
-  ['Lifeguard', '🛟', 'Be a lifeguard and keep swimmers safe — coming soon!'],
-  ['Park Ranger', '🌲', 'Look after the forest and animals — coming soon!'],
-  ['Explorer', '🧭', 'Explore new lands — coming soon!'],
   ,
-  ['Geologist', '🪨', 'Study rocks and find gems — coming soon!'],
-  ['Astronomer', '🔭', 'Look at the stars and planets — coming soon!'],
-  ['Biologist', '🦠', 'Study living things — coming soon!'],
-  ['Chemist', '🧪', 'Mix potions in the lab — coming soon!'],
-  ['Inventor', '⚙️', 'Invent a new machine — coming soon!'],
-  ['Engineer', '🔩', 'Build bridges and towers — coming soon!'],
-  ['Bus Driver', '🚌', 'Drive a bus around town — coming soon!'],
-  ['Taxi Driver', '🚕', 'Drive a taxi and pick up riders — coming soon!'],
-  ['Snowman', '⛄', 'Build a snowman — coming soon!'],
-  ['Sandcastle', '🏖️', 'Build a sandcastle at the beach — coming soon!'],
-  ['Kite', '🪁', 'Fly a kite in the wind — coming soon!'],
-  ['Balloon', '🎈', 'Pop balloons and float away — coming soon!'],
-  ['Bubble', '🫧', 'Blow big bubbles — coming soon!'],
-  ['Snowball', '❄️', 'Have a snowball fight — coming soon!'],
-  ['Snow Cone', '🍧', 'Make a snow cone — coming soon!'],
-  ['Lemonade', '🍋', 'Make lemonade and sell it — coming soon!'],
-  ['Donut Shop', '🍩', 'Make donuts and sell them — coming soon!'],
-  ['Chocolate', '🍫', 'Make chocolate bars — coming soon!'],
-  ['Cake Shop', '🎂', 'Bake cakes and decorate them — coming soon!'],
-  ['Bread', '🍞', 'Bake bread in the bakery — coming soon!'],
-  ['Noodle Shop', '🍜', 'Make noodles and serve them — coming soon!'],
-  ['Sandwich Shop', '🥪', 'Make sandwiches — coming soon!'],
-  ['Fruit Shop', '🍎', 'Sell fresh fruit — coming soon!'],
-  ['Flower Shop', '🌸', 'Sell flowers and make bouquets — coming soon!'],
-  ['Pet Shop', '🐶', 'Look after pets in the shop — coming soon!'],
-  ['Book Shop', '📖', 'Sell books and read stories — coming soon!'],
-  ['Guitar', '🎸', 'Play the guitar — coming soon!'],
-  ['Piano', '🎹', 'Play the piano — coming soon!'],
-  ['Drums', '🥁', 'Play the drums — coming soon!'],
-  ['Violin', '🎻', 'Play the violin — coming soon!'],
-  ['Trumpet', '🎺', 'Play the trumpet — coming soon!'],
-  ['Flute', '🪈', 'Play the flute — coming soon!'],
-  ['Harp', '🎼', 'Play the harp — coming soon!'],
-  ['Karaoke', '🎙️', 'Sing karaoke — coming soon!'],
-  ['Disco', '🪩', 'Dance at the disco — coming soon!'],
-  ['Party', '🎉', 'Throw a party — coming soon!'],
-  ['Birthday', '🎁', 'Have a birthday party — coming soon!'],
-  ['Christmas', '🎄', 'Celebrate Christmas — coming soon!'],
-  ['Halloween', '🎃', 'Have a Halloween party — coming soon!'],
-  ['Easter', '🐰', 'Hunt for Easter eggs — coming soon!'],
-  ['New Year', '🎆', 'Watch fireworks on New Year\'s Eve — coming soon!'],
-  ['Carnival', '🎡', 'Ride the ferris wheel at the carnival — coming soon!'],
-  ['Roller Coaster', '🎢', 'Ride a roller coaster — coming soon!'],
-  ['Merry-Go-Round', '🎠', 'Ride the merry-go-round — coming soon!'],
-  ['Bumper Cars', '🚙', 'Bump your friends in bumper cars — coming soon!'],
-  ['Haunted House', '👻', 'Explore a haunted house — coming soon!'],
-  ['Escape Room', '🔐', 'Escape the room — coming soon!'],
-  ['Laser Tag', '🔫', 'Play laser tag — coming soon!'],
-  ['Water Fight', '💦', 'Have a water fight — coming soon!'],
-  ['Trampoline', '🤸‍♀️', 'Bounce on the trampoline — coming soon!'],
-  ['Playground', '🛝', 'Play on the playground — coming soon!'],
-  ['Sandbox', '🏜️', 'Play in the sandbox — coming soon!'],
-  ['Swing', '🌳', 'Swing high in the park — coming soon!'],
-  ['Seesaw', '⚖️', 'Play on the seesaw — coming soon!'],
-  ['Tug of War', '🪢', 'Pull the rope and win — coming soon!'],
-  ['Hopscotch', '🔢', 'Play hopscotch — coming soon!'],
-  ['Hula Hoop', '⭕', 'Spin a hula hoop — coming soon!'],
-  ['Yo-Yo', '🪀', 'Play with a yo-yo — coming soon!'],
   ,
-  ['Butterfly', '🦋', 'Catch butterflies in the garden — coming soon!'],
-  ['Ladybug', '🐞', 'Find ladybugs on the leaves — coming soon!'],
-  ['Bee', '🐝', 'Be a bee and make honey — coming soon!'],
   ,
-  ['Spider', '🕷️', 'Be a spider and spin a web — coming soon!'],
-  ['Snake', '🐍', 'Be a snake and slither — coming soon!'],
-  ['Frog', '🐸', 'Be a frog and jump on lily pads — coming soon!'],
-  ['Turtle', '🐢', 'Be a turtle and swim slowly — coming soon!'],
-  ['Hamster', '🐹', 'Look after a hamster — coming soon!'],
-  ['Parrot', '🦜', 'Teach a parrot to talk — coming soon!'],
-  ['Owl', '🦉', 'Be an owl and hoot at night — coming soon!'],
-  ['Eagle', '🦅', 'Be an eagle and soar high — coming soon!'],
-  ['Penguin', '🐧', 'Be a penguin and slide on ice — coming soon!'],
-  ['Polar Bear', '🐻‍❄️', 'Be a polar bear in the snow — coming soon!'],
-  ['Panda', '🐼', 'Be a panda and eat bamboo — coming soon!'],
-  ['Koala', '🐨', 'Be a koala and climb trees — coming soon!'],
-  ['Monkey', '🐒', 'Be a monkey and swing on vines — coming soon!'],
-  ['Elephant', '🐘', 'Be an elephant and spray water — coming soon!'],
-  ['Giraffe', '🦒', 'Be a giraffe and eat tall leaves — coming soon!'],
-  ['Tiger', '🐯', 'Be a tiger and roar — coming soon!'],
-  ['Zebra', '🦓', 'Be a zebra and run fast — coming soon!'],
-  ['Hippo', '🦛', 'Be a hippo and splash in the mud — coming soon!'],
-  ['Rhino', '🦏', 'Be a rhino and charge — coming soon!'],
-  ['Crocodile', '🐊', 'Be a crocodile and snap — coming soon!'],
-  ['Shark', '🦈', 'Be a shark and swim deep — coming soon!'],
-  ['Whale', '🐳', 'Be a whale and spout water — coming soon!'],
-  ['Dolphin', '🐬', 'Be a dolphin and jump waves — coming soon!'],
-  ['Octopus', '🐙', 'Be an octopus with eight arms — coming soon!'],
-  ['Crab', '🦀', 'Be a crab and walk sideways — coming soon!'],
-  ['Starfish', '⭐', 'Be a starfish on the beach — coming soon!'],
-  ['Jellyfish', '🪼', 'Be a jellyfish and float — coming soon!'],
-  ['Coral', '🪸', 'Grow a coral reef — coming soon!'],
-  ['Shell', '🐚', 'Collect shells on the beach — coming soon!'],
-  ['Mermaid', '🧜‍♀️', 'Be a mermaid and swim — coming soon!'],
-  ['Unicorn', '🦄', 'Ride a unicorn over rainbows — coming soon!'],
-  ['Dragon', '🐉', 'Be a dragon and breathe fire — coming soon!'],
-  ['Phoenix', '🔥', 'Be a phoenix and rise from fire — coming soon!'],
-  ['Wizard', '🧙', 'Be a wizard and cast spells — coming soon!'],
-  ['Witch', '🧙‍♀️', 'Be a witch and brew potions — coming soon!'],
-  ['Vampire', '🧛', 'Be a vampire at night — coming soon!'],
-  ['Zombie', '🧟', 'Be a zombie and shuffle — coming soon!'],
-  ['Werewolf', '🐺', 'Be a werewolf under the moon — coming soon!'],
-  ['Skeleton', '💀', 'Be a skeleton and rattle — coming soon!'],
-  ['Frankenstein', '🧟‍♂️', 'Be Frankenstein\'s monster — coming soon!'],
   ,
-  ['UFO', '🛸', 'Fly a UFO — coming soon!'],
-  ['Moon', '🌙', 'Walk on the moon — coming soon!'],
-  ['Sun', '☀️', 'Be the sun and shine — coming soon!'],
-  ['Cloud', '☁️', 'Be a cloud and float in the sky — coming soon!'],
-  ['Rain', '🌧️', 'Dance in the rain — coming soon!'],
-  ['Rainbow', '🌈', 'Chase the rainbow — coming soon!'],
-  ['Lightning', '⚡', 'Be lightning and flash — coming soon!'],
-  ['Thunder', '⛈️', 'Be thunder and rumble — coming soon!'],
-  ['Wind', '🌬️', 'Be the wind and blow — coming soon!'],
-  ['Tornado', '🌪️', 'Be a tornado and spin — coming soon!'],
-  ['Volcano', '🌋', 'Be a volcano and erupt — coming soon!'],
-  ['Mountain', '⛰️', 'Climb the highest mountain — coming soon!'],
-  ['Jungle', '🌴', 'Explore the jungle — coming soon!'],
-  ['River', '🏞️', 'Follow the river — coming soon!'],
-  ['Waterfall', '💧', 'Find the waterfall — coming soon!'],
-  ['Cave', '🕳️', 'Explore a dark cave — coming soon!'],
-  ['Mine', '⛏️', 'Dig in the mine for gold — coming soon!'],
-  ['Crystal', '🔮', 'Find magic crystals — coming soon!'],
-  ['Mirror', '🪞', 'Look in the magic mirror — coming soon!'],
-  ['Clock', '⏰', 'Race against the clock — coming soon!'],
-  ['Calendar', '📅', 'Plan the whole year — coming soon!'],
-  ['Globe', '🌍', 'Spin the globe and travel — coming soon!'],
-  ['Flag', '🚩', 'Capture the flag — coming soon!'],
-  ['Crown', '👑', 'Be the king or queen — coming soon!'],
-  ['Throne', '🪑', 'Sit on the throne — coming soon!'],
-  ['Castle', '🏰', 'Build a castle — coming soon!'],
-  ['Palace', '🕌', 'Live in a palace — coming soon!'],
-  ['Temple', '🛕', 'Explore an old temple — coming soon!'],
-  ['Church', '⛪', 'Ring the church bells — coming soon!'],
-  ['Shrine', '⛩️', 'Visit a shrine — coming soon!'],
-  ['Bridge', '🌉', 'Build a bridge — coming soon!'],
-  ['Tunnel', '🚇', 'Dig a tunnel — coming soon!'],
-  ['Road', '🛣️', 'Build a road — coming soon!'],
-  ['Traffic Light', '🚦', 'Be a traffic light — coming soon!'],
-  ['Stop Sign', '🛑', 'Stop and go — coming soon!'],
-  ['Parking', '🅿️', 'Park the cars — coming soon!'],
-  ['Gas Station', '⛽', 'Fill up the cars — coming soon!'],
-  ['Car Wash', '🧼', 'Wash the cars — coming soon!'],
-  ['Tire', '🛞', 'Change the tires — coming soon!'],
-  ['Helmet', '🪖', 'Wear a helmet and ride — coming soon!'],
-  ['Gloves', '🧤', 'Wear gloves and catch — coming soon!'],
-  ['Boots', '🥾', 'Wear boots and hike — coming soon!'],
-  ['Hat', '🎩', 'Wear a magic hat — coming soon!'],
-  ['Glasses', '👓', 'Wear glasses and see — coming soon!'],
-  ['Watch', '⌚', 'Tell the time — coming soon!'],
-  ['Wallet', '👛', 'Keep your money safe — coming soon!'],
-  ['Backpack', '🎒', 'Pack a backpack for a trip — coming soon!'],
-  ['Umbrella', '☂️', 'Stay dry under an umbrella — coming soon!'],
-  ['Sunglasses', '😎', 'Wear cool sunglasses — coming soon!'],
-  ['Scarf', '🧣', 'Wear a warm scarf — coming soon!'],
-  ['Socks', '🧦', 'Wear silly socks — coming soon!'],
-  ['Shoes', '👟', 'Wear fast shoes — coming soon!'],
-  ['Slippers', '🩴', 'Wear comfy slippers — coming soon!'],
-  ['Sandals', '👡', 'Wear sandals on the beach — coming soon!'],
-  ['Ferry', '⛴️', 'Ride a ferry across the water — coming soon!'],
-  ['Submarine', '🛳️', 'Ride in a submarine — coming soon!'],
-  ['Cruise', '🚢', 'Go on a cruise ship — coming soon!'],
-  ['Speedboat', '🚤', 'Race a speedboat — coming soon!'],
-  ['Kayak', '🛶', 'Paddle a kayak — coming soon!'],
-  ['Glider', '🪂', 'Fly a glider — coming soon!'],
-  ['Helicopter', '🚁', 'Fly a helicopter — coming soon!'],
-  ['Tram', '🚊', 'Ride a tram — coming soon!'],
-  ['Metro', '🚈', 'Ride the metro — coming soon!'],
-  ['Monorail', '🚝', 'Ride a monorail — coming soon!'],
-  ['Cable Car', '🚠', 'Ride a cable car — coming soon!'],
-  ['Funicular', '🚞', 'Ride a funicular — coming soon!'],
-  ['Rickshaw', '🛺', 'Ride a rickshaw — coming soon!'],
-  ['Scooter', '🛴', 'Ride a scooter — coming soon!'],
-  ['Roller Skates', '🛼', 'Roller skate — coming soon!'],
-  ['Trapeze', '🤸‍♂️', 'Swing on the trapeze — coming soon!'],
-  ['Sparkler', '🎇', 'Wave a sparkler — coming soon!'],
-  ['Lantern', '🏮', 'Light a lantern — coming soon!'],
-  ['Candle', '🕯️', 'Light a candle — coming soon!'],
-  ['Torch', '🔦', 'Carry a torch — coming soon!'],
-  ['Campfire', '🏕️', 'Sit by the campfire — coming soon!'],
-  ['Magnifying Glass', '🔍', 'Look close with a magnifying glass — coming soon!'],
-  ['DNA', '🧬', 'Study DNA — coming soon!'],
-  ['Atom', '⚛️', 'Play with atoms — coming soon!'],
-  ['Satellite', '🛰️', 'Launch a satellite — coming soon!'],
-  ['Mars', '🪐', 'Visit Mars — coming soon!'],
-  ['Galaxy', '🌌', 'Explore the galaxy — coming soon!'],
-  ['Comet', '☄️', 'Chase a comet — coming soon!'],
-  ['Eclipse', '🌑', 'Watch an eclipse — coming soon!'],
-  ['Aurora', '🌠', 'See the northern lights — coming soon!'],
-  ['Time Machine', '🕰️', 'Travel through time — coming soon!'],
-  ['Portal', '🌀', 'Jump through a portal — coming soon!'],
-  ['Dream', '💭', 'Dream a dream — coming soon!'],
-  ['Nightmare', '😱', 'Face your nightmares — coming soon!'],
-  ['Sleep', '😴', 'Sleep and dream — coming soon!'],
-  ['Pillow', '🛏️', 'Have a pillow fight — coming soon!'],
-  ['Treehouse', '🛖', 'Build a treehouse — coming soon!'],
-  ['Igloo', '🧊', 'Build an igloo — coming soon!'],
-  ['Frost', '🥶', 'Feel the frost — coming soon!'],
-  ['Sled', '🛷', 'Ride a sled — coming soon!'],
-  ['Snowmobile', '🏍️', 'Ride a snowmobile — coming soon!'],
   ,
-  ['Police Car', '🚔', 'Drive a police car — coming soon!'],
-  ['Garbage Truck', '🚛', 'Drive a garbage truck — coming soon!'],
-  ['Food Truck', '🚚', 'Run a food truck — coming soon!'],
-  ['Weightlifting', '🏋️', 'Lift weights — coming soon!'],
-  ['Rowing', '🚣', 'Row a boat — coming soon!'],
-  ['Handball', '🤾', 'Play handball — coming soon!'],
-  ['Water Polo', '🤽', 'Play water polo — coming soon!'],
-  ['Mountaineering', '🏔️', 'Climb a snowy mountain — coming soon!'],
-  ['Drawing', '✏️', 'Draw pictures — coming soon!'],
-  ['Sculpting', '🗿', 'Make sculptures — coming soon!'],
-  ['Pottery', '🥣', 'Make pottery — coming soon!'],
-  ['Knitting', '🧶', 'Knit a scarf — coming soon!'],
-  ['Sewing', '🪡', 'Sew clothes — coming soon!'],
-  ['Embroidery', '🧵', 'Embroider pictures — coming soon!'],
-  ['Origami', '📄', 'Fold origami — coming soon!'],
-  ['Calligraphy', '✒️', 'Write calligraphy — coming soon!'],
-  ['Graffiti', '🖌️', 'Spray graffiti art — coming soon!'],
-  ['Mural', '🖼️', 'Paint a mural — coming soon!'],
-  ['Collage', '✂️', 'Make a collage — coming soon!'],
-  ['Scrapbook', '📓', 'Make a scrapbook — coming soon!'],
-  ['Diary', '📔', 'Write a diary — coming soon!'],
-  ['Poetry', '📝', 'Write poems — coming soon!'],
-  ['Songwriting', '🎶', 'Write songs — coming soon!'],
-  ['DJ', '🎧', 'Be a DJ — coming soon!'],
-  ['Breakdance', '🕺', 'Breakdance — coming soon!'],
-  ['Ballet', '🩰', 'Dance ballet — coming soon!'],
-  ['Tap Dance', '👞', 'Tap dance — coming soon!'],
-  ['Jazz', '🎷', 'Play jazz — coming soon!'],
-  ['Rock', '🤘', 'Rock out — coming soon!'],
-  ['Palm Reading', '🤲', 'Read palms — coming soon!'],
   ,
-  ['Horoscope', '♉', 'Read horoscopes — coming soon!'],
-  ['Zodiac', '♊', 'Learn the zodiac — coming soon!'],
-  ['Feng Shui', '☯️', 'Arrange feng shui — coming soon!'],
-  ['Meditation', '🧘‍♀️', 'Meditate — coming soon!'],
-  ['Geocaching', '📍', 'Find hidden caches — coming soon!'],
-  ['Galleon', '⚓', 'Sail a galleon — coming soon!'],
-  ['Captain', '🧑‍✈️', 'Be a captain — coming soon!'],
-  ['Shipwright', '🔨', 'Build ships — coming soon!'],
-  ['Trench', '🌊', 'Explore the ocean trench — coming soon!'],
-  ['Blizzard', '🌨️', 'Survive a blizzard — coming soon!'],
-  ['Geothermal', '♨️', 'Visit hot springs — coming soon!'],
-  ['Hot Spring', '🧖', 'Soak in a hot spring — coming soon!'],
-  ['Steam Room', '💨', 'Sit in a steam room — coming soon!'],
-  ['Spa', '💆', 'Relax at the spa — coming soon!'],
-  ['Massage', '💆‍♀️', 'Get a massage — coming soon!'],
-  ['Manicure', '💅', 'Paint nails — coming soon!'],
-  ['Pedicure', '🦶', 'Paint toenails — coming soon!'],
-  ['Makeup', '💄', 'Put on makeup — coming soon!'],
-  ['Shave', '🪒', 'Shave — coming soon!'],
-  ['Shampoo', '🧴', 'Wash hair — coming soon!'],
-  ['Toothbrush', '🪥', 'Brush teeth — coming soon!'],
-  ['Floss', '🦷', 'Floss teeth — coming soon!'],
-  ['Pharmacist', '💊', 'Be a pharmacist — coming soon!'],
-  ['Nurse', '💉', 'Be a nurse — coming soon!'],
-  ['Surgeon', '🔪', 'Be a surgeon — coming soon!'],
-  ['Paramedic', '🩹', 'Be a paramedic — coming soon!'],
-  ['First Aid', '⛑️', 'Learn first aid — coming soon!'],
-  ['CPR', '❤️', 'Learn CPR — coming soon!'],
-  ['Blood Donation', '🩸', 'Donate blood — coming soon!'],
-  ['Organ Donation', '🫀', 'Learn about organs — coming soon!'],
-  ,
-  ['Brain', '🧠', 'Learn about the brain — coming soon!'],
-  ['Lungs', '🫁', 'Learn about lungs — coming soon!'],
-  ['Eyes', '👀', 'Learn about eyes — coming soon!'],
-  ['Ears', '👂', 'Learn about ears — coming soon!'],
-  ['Nose', '👃', 'Learn about noses — coming soon!'],
-  ['Mouth', '👄', 'Learn about mouths — coming soon!'],
-  ['Tongue', '👅', 'Learn about tongues — coming soon!'],
-  ['Hand', '✋', 'Learn about hands — coming soon!'],
-  ['Finger', '☝️', 'Learn about fingers — coming soon!'],
-  ['Thumb', '👍', 'Learn about thumbs — coming soon!'],
-  ['Knee', '🦵', 'Learn about knees — coming soon!'],
-  ['Heel', '👠', 'Wear high heels — coming soon!'],
-  ['Calf', '🐄', 'See a calf — coming soon!'],
-  ['Thigh', '🍗', 'Eat chicken thighs — coming soon!'],
-  ['Seaplane', '🛩️', 'Fly a seaplane — coming soon!'],
-  ['BMX', '🚲', 'Ride a BMX bike — coming soon!'],
-  ['Croquet', '🏑', 'Play croquet — coming soon!'],
-  ['Horseshoes', '🧲', 'Play horseshoes — coming soon!'],
-  ['Cornhole', '🌽', 'Play cornhole — coming soon!'],
   ['Ladder Toss', '🪜', 'Play ladder toss — coming soon!'],
   ['Bean Bag', '🫘', 'Toss bean bags — coming soon!'],
   ['Frisbee', '🥏', 'Throw a frisbee — coming soon!'],
@@ -724,11 +723,18 @@ let thumbRAF = 0;
 function startThumbs() {
   cancelAnimationFrame(thumbRAF);
   const t0 = performance.now();
+  // Lookup by id once (387 games: a linear find per canvas per frame is too slow).
+  const byId = new Map(GAMES.map(g => [g.id, g]));
   const loop = now => {
     const t = Math.max(0, now - t0) / 1000;
+    const vh = innerHeight;
     $$('canvas[data-thumb]').forEach(cv => {
-      const g = GAMES.find(x => x.id === cv.dataset.thumb);
-      if (g && cv.offsetParent) g.drawThumb(cv.getContext('2d'), cv.width, cv.height, t);
+      // Only draw thumbnails actually in the viewport (387 cards: drawing
+      // every canvas every frame crashes the tab).
+      const r = cv.getBoundingClientRect();
+      if (r.bottom < -50 || r.top > vh + 50) return;
+      const g = byId.get(cv.dataset.thumb);
+      if (g) g.drawThumb(cv.getContext('2d'), cv.width, cv.height, t);
     });
     thumbRAF = requestAnimationFrame(loop);
   };

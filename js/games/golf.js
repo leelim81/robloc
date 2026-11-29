@@ -5,11 +5,11 @@ import { rrect } from '../art.js';
 import { drawBanner } from '../fx.js';
 
 const DIFF = {
-  rookie: { target: 5, putts: 10, aimTime: 20 },
-  pro: { target: 6, putts: 10, aimTime: 15 },
-  legend: { target: 7, putts: 10, aimTime: 12 },
+  rookie: { target: 6, putts: 10, aimTime: 15 },
+  pro: { target: 8, putts: 10, aimTime: 11 },
+  legend: { target: 9, putts: 10, aimTime: 9 },
   boost: { target: 4, putts: 10, aimTime: 25 },   // win-chance matches
-  tough: { target: 8, putts: 10, aimTime: 10 },  // others: hard game, so they win about 25%
+  tough: { target: 10, putts: 10, aimTime: 8 },  // others: hard game, so they win about 25%
 };
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 

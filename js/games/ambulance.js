@@ -5,11 +5,11 @@ import { rrect } from '../art.js';
 import { drawBanner } from '../fx.js';
 
 const DIFF = {
-  rookie: { target: 5, speed: 130 },
-  pro: { target: 6, speed: 150 },
-  legend: { target: 7, speed: 170 },
+  rookie: { target: 6, speed: 130 },
+  pro: { target: 8, speed: 150 },
+  legend: { target: 9, speed: 170 },
   boost: { target: 4, speed: 115 },   // Trevor: easy game, slow traffic
-  tough: { target: 8, speed: 195 },   // others: hard game, fast traffic
+  tough: { target: 10, speed: 195 },   // others: hard game, fast traffic
 };
 const LANES = [410, 640, 870];
 const AMB_Y = 580;

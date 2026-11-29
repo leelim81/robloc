@@ -5,11 +5,11 @@ import { rrect } from '../art.js';
 import { drawBanner } from '../fx.js';
 
 const DIFF = {
-  rookie: { target: 5, feeds: 10 },
-  pro: { target: 6, feeds: 10 },
-  legend: { target: 7, feeds: 10 },
+  rookie: { target: 6, feeds: 10 },
+  pro: { target: 8, feeds: 10 },
+  legend: { target: 9, feeds: 10 },
   boost: { target: 4, feeds: 10 },   // Trevor: easy game, low goal
-  tough: { target: 8, feeds: 10 },   // others: hard game, high goal
+  tough: { target: 10, feeds: 10 },   // others: hard game, high goal
 };
 const TANK = { x: 140, y: 110, w: 860, h: 500 };
 const FISH = [

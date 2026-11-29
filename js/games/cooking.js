@@ -5,11 +5,11 @@ import { drawBanner } from '../fx.js';
 import { moneyOf, payPlan, playerLevel, isOwnerName } from '../economy.js';
 
 const DIFF = {
-  rookie: { time: 60 },
-  pro: { time: 45 },
-  legend: { time: 35 },
+  rookie: { time: 48 },
+  pro: { time: 36 },
+  legend: { time: 28 },
   boost: { time: 75 },   // Trevor: easy game, lots of time
-  tough: { time: 28 },   // others: hard game, little time
+  tough: { time: 22 },   // others: hard game, little time
 };
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const TAX_RATE = 0.08;

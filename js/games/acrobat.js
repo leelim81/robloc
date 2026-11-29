@@ -5,11 +5,11 @@ import { rrect } from '../art.js';
 import { drawBanner } from '../fx.js';
 
 const DIFF = {
-  rookie: { target: 200, flips: 5, aimTime: 20 },
-  pro: { target: 250, flips: 5, aimTime: 15 },
-  legend: { target: 300, flips: 5, aimTime: 12 },
+  rookie: { target: 250, flips: 5, aimTime: 15 },
+  pro: { target: 312, flips: 5, aimTime: 11 },
+  legend: { target: 375, flips: 5, aimTime: 9 },
   boost: { target: 150, flips: 5, aimTime: 25 },   // win-chance matches
-  tough: { target: 320, flips: 5, aimTime: 10 },  // others: hard game, so they win about 25%
+  tough: { target: 400, flips: 5, aimTime: 8 },  // others: hard game, so they win about 25%
 };
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const ROPE_Y = 280;

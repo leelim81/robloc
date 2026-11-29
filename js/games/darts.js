@@ -5,11 +5,11 @@ import { rrect } from '../art.js';
 import { drawBanner } from '../fx.js';
 
 const DIFF = {
-  rookie: { target: 100, darts: 9, aimTime: 20 },
-  pro: { target: 120, darts: 9, aimTime: 15 },
-  legend: { target: 150, darts: 9, aimTime: 12 },
+  rookie: { target: 125, darts: 9, aimTime: 15 },
+  pro: { target: 150, darts: 9, aimTime: 11 },
+  legend: { target: 188, darts: 9, aimTime: 9 },
   boost: { target: 80, darts: 9, aimTime: 25 },   // win-chance matches
-  tough: { target: 180, darts: 9, aimTime: 10 },  // others: hard game, so they win about 25%
+  tough: { target: 225, darts: 9, aimTime: 8 },  // others: hard game, so they win about 25%
 };
 const SEGMENTS = [20, 5, 12, 9, 14, 11, 8, 16];
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));

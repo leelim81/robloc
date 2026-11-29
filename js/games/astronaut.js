@@ -5,11 +5,11 @@ import { rrect } from '../art.js';
 import { drawBanner } from '../fx.js';
 
 const DIFF = {
-  rookie: { target: 5, grabs: 10, aimTime: 20 },
-  pro: { target: 6, grabs: 10, aimTime: 15 },
-  legend: { target: 7, grabs: 10, aimTime: 12 },
+  rookie: { target: 6, grabs: 10, aimTime: 15 },
+  pro: { target: 8, grabs: 10, aimTime: 11 },
+  legend: { target: 9, grabs: 10, aimTime: 9 },
   boost: { target: 4, grabs: 10, aimTime: 25 },   // Trevor: easy game
-  tough: { target: 8, grabs: 10, aimTime: 10 },   // others: hard game
+  tough: { target: 10, grabs: 10, aimTime: 8 },   // others: hard game
 };
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const mod = (n, m) => ((n % m) + m) % m;

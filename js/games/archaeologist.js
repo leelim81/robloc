@@ -5,11 +5,11 @@ import { rrect } from '../art.js';
 import { drawBanner } from '../fx.js';
 
 const DIFF = {
-  rookie: { target: 3, digs: 10 },
-  pro: { target: 4, digs: 10 },
-  legend: { target: 5, digs: 10 },
+  rookie: { target: 4, digs: 10 },
+  pro: { target: 5, digs: 10 },
+  legend: { target: 6, digs: 10 },
   boost: { target: 2, digs: 10 },   // Trevor: easy game, few artifacts needed
-  tough: { target: 6, digs: 10 },   // others: hard game, almost every artifact
+  tough: { target: 8, digs: 10 },   // others: hard game, almost every artifact
 };
 const ARTIFACTS = ['🏺', '🪙', '🦴'];
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));

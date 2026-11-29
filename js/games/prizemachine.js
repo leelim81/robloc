@@ -4,11 +4,11 @@ import { rrect, shade } from '../art.js';
 import { drawBanner } from '../fx.js';
 
 const DIFF = {
-  rookie: { grab: 0.8, slip: 0.12, reach: 48, aimTime: 15 },
-  pro: { grab: 0.6, slip: 0.22, reach: 40, aimTime: 12 },
-  legend: { grab: 0.45, slip: 0.32, reach: 34, aimTime: 10 },
+  rookie: { grab: 0.8, slip: 0.12, reach: 48, aimTime: 11 },
+  pro: { grab: 0.6, slip: 0.22, reach: 40, aimTime: 9 },
+  legend: { grab: 0.45, slip: 0.32, reach: 34, aimTime: 8 },
   boost: { grab: 0.95, slip: 0.03, reach: 58, aimTime: 18 },   // win-chance matches
-  tough: { grab: 0.3, slip: 0.45, reach: 28, aimTime: 7 },  // others: hard game, so they win about 25%
+  tough: { grab: 0.3, slip: 0.45, reach: 28, aimTime: 5 },  // others: hard game, so they win about 25%
 };
 const PRIZES = [
   ['🧸', 'Teddy Bear', 'plush'], ['🐶', 'Puppy Plush', 'plush'], ['🐱', 'Kitty Plush', 'plush'], ['🦄', 'Unicorn Plush', 'plush'],

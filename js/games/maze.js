@@ -5,11 +5,11 @@
 import { rrect } from '../art.js';
 
 const DIFF = {
-  rookie: { cols: 11, rows: 9, time: 60 },
-  pro: { cols: 13, rows: 11, time: 50 },
-  legend: { cols: 15, rows: 13, time: 40 },
+  rookie: { cols: 11, rows: 9, time: 48 },
+  pro: { cols: 13, rows: 11, time: 40 },
+  legend: { cols: 15, rows: 13, time: 32 },
   boost: { cols: 11, rows: 9, time: 75 },   // win-chance matches
-  tough: { cols: 15, rows: 13, time: 32 },  // others: hard game, so they win about 25%
+  tough: { cols: 15, rows: 13, time: 26 },  // others: hard game, so they win about 25%
 };
 const COINS = 8;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));

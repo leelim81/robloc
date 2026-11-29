@@ -5,11 +5,11 @@ import { rrect } from '../art.js';
 import { drawBanner } from '../fx.js';
 
 const DIFF = {
-  rookie: { target: 30, rolls: 5, aimTime: 15 },
-  pro: { target: 35, rolls: 5, aimTime: 12 },
-  legend: { target: 40, rolls: 5, aimTime: 10 },
+  rookie: { target: 38, rolls: 5, aimTime: 11 },
+  pro: { target: 44, rolls: 5, aimTime: 9 },
+  legend: { target: 50, rolls: 5, aimTime: 8 },
   boost: { target: 25, rolls: 5, aimTime: 18 },   // win-chance matches
-  tough: { target: 42, rolls: 5, aimTime: 8 },  // others: hard game, so they win about 25%
+  tough: { target: 52, rolls: 5, aimTime: 6 },  // others: hard game, so they win about 25%
 };
 const LANE = { x0: 440, x1: 840, y0: 120, y1: 660 };
 const CENTER = 640;
