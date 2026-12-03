@@ -576,6 +576,13 @@ $('#btn-setup-done').addEventListener('click', async () => {
       : 'Could not save: ' + (e.code || e.message));
   } finally { btn.disabled = false; }
 });
+// Log out from the name screen: back to the first page, where you choose
+// which account to play with (Trevor, 2026-12-03). backend.signOut runs
+// onUser(null), which shows screen-landing.
+$('#btn-setup-logout').addEventListener('click', async () => {
+  try { await backend.signOut(); }
+  catch (e) { console.error(e); showError('#setup-error', 'Could not log out: ' + (e.code || e.message)); }
+});
 
 // ---------------- hub ----------------
 function enterHub() {
