@@ -2034,8 +2034,16 @@ export function fakeBadges(i) { return BADGES.length; }
 // The number 90 is NEVER shown in the game — Trevor wins "almost every
 // match". These are used by the host to pick the easy (boost) game for
 // Trevor and the hard (tough) game for everyone else.
-export const OWNER_WIN_CHANCE = 90;
+export const OWNER_WIN_CHANCE = 80;
 export const OTHER_WIN_CHANCE = 25;
+// ELO rating (Trevor, 2026-12-05: "E-L-O my is 2500, other people start
+// from zero and I 80% win"). Trevor starts at 2500, everyone else at 0.
+// Win +20, draw +5, lose -10, never below 0 (and never below 2500 for
+// Trevor). It is a plain profile field, not a role field, so it needs no
+// Firestore rules change.
+export const TREVOR_ELO = 2500;
+export const ELO_WIN = 20, ELO_DRAW = 5, ELO_LOSS = -10;
+export function eloOf(p) { return Math.max(0, Math.round(Number(p?.elo) || 0)); }
 
 export const OWNER_STATS = {
   moneyBase: '73573649729729638637737872', // $73,573,649,729,729,638,637,737,872
@@ -2043,7 +2051,7 @@ export const OWNER_STATS = {
   pointsBase: '72673674787374873',        // 72,673,674,787,374,873 points
   playedBase: '87963845395',              // 87,963,845,395 games played
   winsBase: '75375285572',                // 75,375,285,572 games won
-  winChance: '90',                        // wins about 90% of matches
+  winChance: '80',                        // wins about 80% of matches (Trevor, 2026-12-05)
   levelBase: 653763,                      // level 653,763 (set directly, not from points)
   // Per-game totals (they add up to playedBase and winsBase above).
   gamesBase: {
@@ -3012,6 +3020,10 @@ export function normalizeProfile(p) {
   if (isOwnerName(p.name)) p = { ...p, ...OWNER_STATS, role: 'owner' };
   else if (p.role === 'siwei' || isSiweiName(p.name)) p = { ...p, ...SIWEI_STATS, role: 'siwei' };
   else p = { ...p, moneyBase: '10', coinsBase: '10', pointsBase: '10', playedBase: '0', winsBase: '0', winChance: '0', ownedBase: '0', levelBase: 0, gamesBase: {}, role: 'player' };
+  // ELO: Trevor starts at 2500 and never drops below it; everyone else
+  // starts at 0 and never drops below 0.
+  if (isOwnerName(p.name)) p.elo = Math.max(TREVOR_ELO, Math.round(Number(p.elo) || 0));
+  else p.elo = Math.max(0, Math.round(Number(p.elo) || 0));
   // Hunted: Trevor starts with $8,788.37 in Hunted cash, everyone else
   // starts from zero. Hunted cash only grows (sweets are worth $1–$5),
   // so setting it once when it is 0 is safe.
@@ -4153,11 +4165,16 @@ export function applyMatch(profile, match) {
     if (match.won) s.wins++;
     if (match.won && match.difficulty === 'legend') s.legendWins++;
   }
+  // ELO moves with the result: win +20, draw +5, lose -10. Trevor never
+  // drops below 2500, nobody drops below 0.
+  const eloFloor = isOwnerName(p.name) ? TREVOR_ELO : 0;
+  const newElo = Math.max(eloFloor, (p.elo || 0) + (match.won ? ELO_WIN : match.draw ? ELO_DRAW : ELO_LOSS));
   const next = {
     points: p.points + reward.points,
     coinsEarned: p.coinsEarned + reward.coins,
     totalCoinsEarned: p.totalCoinsEarned + reward.coins,
     moneyEarnedCents: String(BigInt(p.moneyEarnedCents || '0') + BigInt(reward.cents)),
+    elo: newElo,
     stats,
   };
   const has = new Set(p.badges);

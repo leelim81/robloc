@@ -2,7 +2,7 @@ import { backend, validateName } from './backend.js';
 import { audio } from './audio.js';
 import { Input } from './input.js';
 import { FX } from './fx.js';
-import { OWNER_STATS, BADGES, BADGE_MAP, badgeSVG, badgeProgress, coinsOf, moneyOf, moneyCentsOf, formatBig, formatShort, levelInfo, playerLevel, normalizeProfile, totalPoints, careerOf, gameStats, itemsOwned, SUPERPOWERS, isOwnerName, OWNER_WIN_CHANCE, OTHER_WIN_CHANCE, fakeNamesFor, fakeAvatarSeed, fakePoints, fakeWins, fakeMoney, fakeCoins, fakeBadges, WORLD_PLAYERS } from './economy.js';
+import { OWNER_STATS, BADGES, BADGE_MAP, badgeSVG, badgeProgress, coinsOf, moneyOf, moneyCentsOf, formatBig, formatShort, levelInfo, playerLevel, normalizeProfile, totalPoints, careerOf, eloOf, gameStats, itemsOwned, SUPERPOWERS, isOwnerName, OWNER_WIN_CHANCE, OTHER_WIN_CHANCE, fakeNamesFor, fakeAvatarSeed, fakePoints, fakeWins, fakeMoney, fakeCoins, fakeBadges, WORLD_PLAYERS } from './economy.js';
 import { SKINS, HAIRS, SHIRTS, HAIR_STYLES, HAIR_STYLE_LABELS, DEFAULT_AVATAR, drawPortrait, drawAvatarFull } from './art.js';
 import soccer from './games/soccer.js';
 import pickleball from './games/pickleball.js';
@@ -643,6 +643,7 @@ function renderTopbar(animate = true) {
   const total = totalPoints(p);
   const li = playerLevel(p);
   $('#hub-level').textContent = 'Lv ' + formatShort(li.level);
+  $('#hub-elo').textContent = 'ELO ' + eloOf(p);
   $('#hub-xp').style.width = (li.progress * 100).toFixed(1) + '%';
   $('#hub-level').title = `Level ${formatBig(li.level)} · ${formatBig(li.toNext)} points to level ${formatBig(li.level + 1)}`;
   const coins = coinsOf(p), pts = total;
@@ -1036,9 +1037,10 @@ const host = {
     input.enabled = true; input.reset(); input.setTapMode(false); input.setLabels(this.game.labels.a, this.game.labels.b);
     this.fx = new FX();
     this.paused = false; this.ended = false;
-    // Win rates (Trevor: "Trevor 90 present wins others 25 percent").
-    // Trevor gets the easy game (boost) in about 90% of matches, so he
-    // wins almost every match. Everyone else gets the hard game (tough)
+    // Win rates (Trevor: "Trevor 80 percent wins others 25 percent",
+    // 2026-12-05 — was 90%, Trevor changed it to 80%).
+    // Trevor gets the easy game (boost) in about 80% of matches, so he
+    // wins most matches. Everyone else gets the hard game (tough)
     // in about 75% of matches, so they win about 25%. The numbers are
     // never shown in the game — no "90%" anywhere.
     const isOwner = isOwnerName(state.profile?.name);
