@@ -3896,87 +3896,87 @@ export function computeRewards(match) {
   const draw = match.draw || (match.shield && !match.won && !match.draw);
   let pts = 0, coins = 0;
   if (match.game === 'soccer') {
-    pts = 50 + (match.won ? 120 : draw ? 50 : 0) + match.goalsFor * 25 + (match.won && match.goalsAgainst === 0 ? 40 : 0);
-    coins = 10 + (match.won ? 35 : draw ? 12 : 0) + match.goalsFor * 6;
+    pts = 50 + (match.won ? 200 : draw ? 80 : 30) + match.goalsFor * 25 + (match.won && match.goalsAgainst === 0 ? 40 : 0);
+    coins = 10 + (match.won ? 60 : draw ? 20 : 10) + match.goalsFor * 6;
   } else if (match.game === 'pickleball') {
-    pts = 50 + (match.won ? 130 : draw ? 50 : 0) + match.scoreFor * 6 + Math.min(match.longestRally, 30) * 2;
-    coins = 10 + (match.won ? 40 : draw ? 12 : 0) + match.scoreFor * 2 + match.aces * 3;
+    pts = 50 + (match.won ? 200 : draw ? 80 : 30) + match.scoreFor * 6 + Math.min(match.longestRally, 30) * 2;
+    coins = 10 + (match.won ? 60 : draw ? 20 : 10) + match.scoreFor * 2 + match.aces * 3;
   } else if (match.game === 'prize') {
-    pts = 50 + (match.won ? 120 : draw ? 50 : 0) + match.prizes * 30 + match.golden * 100;
-    coins = 10 + (match.won ? 30 : draw ? 12 : 0) + match.prizes * 6 + match.coinBags * 20 + match.golden * 50;
+    pts = 50 + (match.won ? 200 : draw ? 80 : 30) + match.prizes * 30 + match.golden * 100;
+    coins = 10 + (match.won ? 60 : draw ? 20 : 10) + match.prizes * 6 + match.coinBags * 20 + match.golden * 50;
   } else if (match.game === 'prize2') {
-    pts = 50 + (match.won ? 120 : draw ? 50 : 0) + match.prizes * 30 + match.golden * 100;
-    coins = 10 + (match.won ? 30 : draw ? 12 : 0) + match.prizes * 6 + match.coinBags * 20 + match.golden * 50;
+    pts = 50 + (match.won ? 200 : draw ? 80 : 30) + match.prizes * 30 + match.golden * 100;
+    coins = 10 + (match.won ? 60 : draw ? 20 : 10) + match.prizes * 6 + match.coinBags * 20 + match.golden * 50;
   } else if (match.game === 'price') {
-    pts = 50 + (match.won ? 130 : draw ? 50 : 0) + match.correct * 15 + match.bestStreak * 5;
-    coins = 10 + (match.won ? 40 : draw ? 12 : 0) + match.correct * 3;
+    pts = 50 + (match.won ? 200 : draw ? 80 : 30) + match.correct * 15 + match.bestStreak * 5;
+    coins = 10 + (match.won ? 60 : draw ? 20 : 10) + match.correct * 3;
   } else if (match.game === 'baseball') {
-    pts = 50 + (match.won ? 130 : draw ? 50 : 0) + match.runsFor * 18 + match.homers * 30 + match.strikeouts * 8;
-    coins = 10 + (match.won ? 40 : draw ? 12 : 0) + match.runsFor * 4 + match.homers * 8;
+    pts = 50 + (match.won ? 200 : draw ? 80 : 30) + match.runsFor * 18 + match.homers * 30 + match.strikeouts * 8;
+    coins = 10 + (match.won ? 60 : draw ? 20 : 10) + match.runsFor * 4 + match.homers * 8;
   } else if (match.game === 'maze') {
-    pts = 50 + (match.won ? 130 : draw ? 50 : 0) + match.coins * 10 + (match.won ? Math.max(0, match.timeLeft || 0) * 2 : 0);
-    coins = 10 + (match.won ? 40 : draw ? 12 : 0) + match.coins * 2;
+    pts = 50 + (match.won ? 200 : draw ? 80 : 30) + match.coins * 10 + (match.won ? Math.max(0, match.timeLeft || 0) * 2 : 0);
+    coins = 10 + (match.won ? 60 : draw ? 20 : 10) + match.coins * 2;
   } else if (match.game === 'hunted') {
-    pts = 50 + (match.won ? 130 : draw ? 50 : 0) + match.sweets * 8 + (match.won ? Math.max(0, match.timeLeft || 0) * 2 : 0);
-    coins = 10 + (match.won ? 40 : draw ? 12 : 0) + match.sweets * 2;
+    pts = 50 + (match.won ? 200 : draw ? 80 : 30) + match.sweets * 8 + (match.won ? Math.max(0, match.timeLeft || 0) * 2 : 0);
+    coins = 10 + (match.won ? 60 : draw ? 20 : 10) + match.sweets * 2;
   } else if (match.game === 'cooking') {
-    pts = 50 + (match.won ? 130 : draw ? 50 : 0) + match.dishes * 25 + match.stepsDone * 5 + (match.won ? Math.max(0, match.timeLeft || 0) * 2 : 0);
-    coins = 10 + (match.won ? 40 : draw ? 12 : 0) + match.dishes * 8;
+    pts = 50 + (match.won ? 200 : draw ? 80 : 30) + match.dishes * 25 + match.stepsDone * 5 + (match.won ? Math.max(0, match.timeLeft || 0) * 2 : 0);
+    coins = 10 + (match.won ? 60 : draw ? 20 : 10) + match.dishes * 8;
   }
   else if (match.game === 'bowling') {
-    pts = 50 + (match.won ? 130 : draw ? 50 : 0) + match.pins * 8 + match.strikes * 20;
-    coins = 10 + (match.won ? 40 : draw ? 12 : 0) + match.pins * 2 + match.strikes * 5;
+    pts = 50 + (match.won ? 200 : draw ? 80 : 30) + match.pins * 8 + match.strikes * 20;
+    coins = 10 + (match.won ? 60 : draw ? 20 : 10) + match.pins * 2 + match.strikes * 5;
   } else if (match.game === 'basketball') {
-    pts = 50 + (match.won ? 130 : draw ? 50 : 0) + match.baskets * 15;
-    coins = 10 + (match.won ? 40 : draw ? 12 : 0) + match.baskets * 3;
+    pts = 50 + (match.won ? 200 : draw ? 80 : 30) + match.baskets * 15;
+    coins = 10 + (match.won ? 60 : draw ? 20 : 10) + match.baskets * 3;
   } else if (match.game === 'archery') {
-    pts = 50 + (match.won ? 130 : draw ? 50 : 0) + match.points * 2 + match.bullseyes * 15;
-    coins = 10 + (match.won ? 40 : draw ? 12 : 0) + Math.floor(match.points / 5) + match.bullseyes * 3;
+    pts = 50 + (match.won ? 200 : draw ? 80 : 30) + match.points * 2 + match.bullseyes * 15;
+    coins = 10 + (match.won ? 60 : draw ? 20 : 10) + Math.floor(match.points / 5) + match.bullseyes * 3;
   }
   else if (match.game === 'darts') {
-    pts = 50 + (match.won ? 130 : draw ? 50 : 0) + match.points + match.bullseyes * 15;
-    coins = 10 + (match.won ? 40 : draw ? 12 : 0) + Math.floor(match.points / 10) + match.bullseyes * 3;
+    pts = 50 + (match.won ? 200 : draw ? 80 : 30) + match.points + match.bullseyes * 15;
+    coins = 10 + (match.won ? 60 : draw ? 20 : 10) + Math.floor(match.points / 10) + match.bullseyes * 3;
   } else if (match.game === 'fishing') {
-    pts = 50 + (match.won ? 130 : draw ? 50 : 0) + match.points * 10 + match.fish * 5;
-    coins = 10 + (match.won ? 40 : draw ? 12 : 0) + match.fish * 3;
+    pts = 50 + (match.won ? 200 : draw ? 80 : 30) + match.points * 10 + match.fish * 5;
+    coins = 10 + (match.won ? 60 : draw ? 20 : 10) + match.fish * 3;
   } else if (match.game === 'golf') {
-    pts = 50 + (match.won ? 130 : draw ? 50 : 0) + match.holes * 20;
-    coins = 10 + (match.won ? 40 : draw ? 12 : 0) + match.holes * 4;
+    pts = 50 + (match.won ? 200 : draw ? 80 : 30) + match.holes * 20;
+    coins = 10 + (match.won ? 60 : draw ? 20 : 10) + match.holes * 4;
   } else if (match.game === 'acrobat') {
-    pts = 50 + (match.won ? 130 : draw ? 50 : 0) + match.points;
-    coins = 10 + (match.won ? 40 : draw ? 12 : 0) + Math.floor(match.points / 10);
+    pts = 50 + (match.won ? 200 : draw ? 80 : 30) + match.points;
+    coins = 10 + (match.won ? 60 : draw ? 20 : 10) + Math.floor(match.points / 10);
   } else if (match.game === 'actor') {
-    pts = 50 + (match.won ? 130 : draw ? 50 : 0) + match.correct * 15;
-    coins = 10 + (match.won ? 40 : draw ? 12 : 0) + match.correct * 3;
+    pts = 50 + (match.won ? 200 : draw ? 80 : 30) + match.correct * 15;
+    coins = 10 + (match.won ? 60 : draw ? 20 : 10) + match.correct * 3;
   } else if (match.game === 'alien') {
-    pts = 50 + (match.won ? 130 : draw ? 50 : 0) + match.points + match.abductions * 15;
-    coins = 10 + (match.won ? 40 : draw ? 12 : 0) + Math.floor(match.points / 10) + match.abductions * 3;
+    pts = 50 + (match.won ? 200 : draw ? 80 : 30) + match.points + match.abductions * 15;
+    coins = 10 + (match.won ? 60 : draw ? 20 : 10) + Math.floor(match.points / 10) + match.abductions * 3;
   } else if (match.game === 'ambulance') {
-    pts = 50 + (match.won ? 130 : draw ? 50 : 0) + match.rescued * 15;
-    coins = 10 + (match.won ? 40 : draw ? 12 : 0) + match.rescued * 3;
+    pts = 50 + (match.won ? 200 : draw ? 80 : 30) + match.rescued * 15;
+    coins = 10 + (match.won ? 60 : draw ? 20 : 10) + match.rescued * 3;
   } else if (match.game === 'anatomy') {
-    pts = 50 + (match.won ? 130 : draw ? 50 : 0) + match.correct * 15;
-    coins = 10 + (match.won ? 40 : draw ? 12 : 0) + match.correct * 3;
+    pts = 50 + (match.won ? 200 : draw ? 80 : 30) + match.correct * 15;
+    coins = 10 + (match.won ? 60 : draw ? 20 : 10) + match.correct * 3;
   } else if (match.game === 'ant') {
-    pts = 50 + (match.won ? 130 : draw ? 50 : 0) + match.crumbs * 10 + match.points;
-    coins = 10 + (match.won ? 40 : draw ? 12 : 0) + match.crumbs * 3;
+    pts = 50 + (match.won ? 200 : draw ? 80 : 30) + match.crumbs * 10 + match.points;
+    coins = 10 + (match.won ? 60 : draw ? 20 : 10) + match.crumbs * 3;
   } else if (match.game === 'aquarium') {
-    pts = 50 + (match.won ? 130 : draw ? 50 : 0) + match.fed * 15;
-    coins = 10 + (match.won ? 40 : draw ? 12 : 0) + match.fed * 3;
+    pts = 50 + (match.won ? 200 : draw ? 80 : 30) + match.fed * 15;
+    coins = 10 + (match.won ? 60 : draw ? 20 : 10) + match.fed * 3;
   } else if (match.game === 'archaeologist') {
-    pts = 50 + (match.won ? 130 : draw ? 50 : 0) + match.artifacts * 20 + match.points;
-    coins = 10 + (match.won ? 40 : draw ? 12 : 0) + match.artifacts * 4;
+    pts = 50 + (match.won ? 200 : draw ? 80 : 30) + match.artifacts * 20 + match.points;
+    coins = 10 + (match.won ? 60 : draw ? 20 : 10) + match.artifacts * 4;
   } else if (match.game === 'astrology') {
-    pts = 50 + (match.won ? 130 : draw ? 50 : 0) + match.stars * 10;
-    coins = 10 + (match.won ? 40 : draw ? 12 : 0) + match.stars * 2;
+    pts = 50 + (match.won ? 200 : draw ? 80 : 30) + match.stars * 10;
+    coins = 10 + (match.won ? 60 : draw ? 20 : 10) + match.stars * 2;
   } else if (match.game === 'astronaut') {
-    pts = 50 + (match.won ? 130 : draw ? 50 : 0) + match.rocks * 15;
-    coins = 10 + (match.won ? 40 : draw ? 12 : 0) + match.rocks * 3;
+    pts = 50 + (match.won ? 200 : draw ? 80 : 30) + match.rocks * 15;
+    coins = 10 + (match.won ? 60 : draw ? 20 : 10) + match.rocks * 3;
   } else if (match.points !== undefined || match.correct !== undefined || match.collected !== undefined || match.found !== undefined) {
     // Generated games (362): reward from the game's own score.
     const base = match.points || (match.correct || 0) * 10 || (match.collected || 0) * 10 || (match.found || 0) * 20 || 0;
-    pts = 50 + (match.won ? 130 : draw ? 50 : 0) + base;
-    coins = 10 + (match.won ? 40 : draw ? 12 : 0) + Math.floor(base / 10);
+    pts = 50 + (match.won ? 200 : draw ? 80 : 30) + base;
+    coins = 10 + (match.won ? 60 : draw ? 20 : 10) + Math.floor(base / 10);
   }
   pts = Math.min(MAX_POINTS_PER_MATCH, Math.round(pts * m));
   coins = Math.min(MAX_COINS_PER_MATCH, Math.round(coins * m));
@@ -3984,8 +3984,8 @@ export function computeRewards(match) {
   if (match.doublePoints) pts = Math.min(MAX_POINTS_PER_MATCH * 2, pts * 2);
   // The Double Coins superpower doubles the coins (up to twice the cap).
   if (match.doubleCoins) coins = Math.min(MAX_COINS_PER_MATCH * 2, coins * 2);
-  // Dollars: 75¢ for every coin, plus $5 for a win (or $2 for a draw), with a few random cents like a real paycheck.
-  const cents = coins * 75 + (match.won ? 500 : draw ? 200 : 0) + Math.floor(Math.random() * 100);
+  // Dollars: 75¢ for every coin, plus $10 for a win (or $5 for a draw, $1 even for a loss), with a few random cents like a real paycheck. Winning pays a lot more than losing, so your money keeps growing even when you lose (Trevor, 2026-12-05).
+  const cents = coins * 75 + (match.won ? 1000 : draw ? 500 : 100) + Math.floor(Math.random() * 100);
   return { points: pts, coins, cents };
 }
 
