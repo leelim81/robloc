@@ -1,53 +1,62 @@
-// TEMPLATE: AIM — aim at a moving target and tap the action button.
-// Score by closeness. N tries per match. Parameterized by:
-//   hideandseek Hide and Seek 🙈 THROW! 🙈 #500724 #831843 5
-//   250 300 350 150 400 Hide and seek with your friends <ul><li><b>Aim</b>: move the target with arrows / joystick, or tap where you want to throw.</li><li><b>THROW!</b>: tap it to throw. The closer to the 🙈, the more points!</li><li>5 tries per match. Score enough to reach the goal and win.</li></ul>
-// Based on js/games/darts.js (proven).
+// TEMPLATE: DIG — tap spots on a grid to find hidden items. Good items
+// score, bad ones score 0. N digs per match. Parameterized:
+//   hideandseek Hide and Seek 🙈 🙈 🪨 #500724 #831843 10
+//   4 5 6 3 7 Hide and seek with your friends <ul><li>Tap a spot to pick it, then tap DIG!</li><li>Find the 🙈 — it scores +20. A 🪨 scores 0.</li><li>10 digs per match. Find enough to reach the goal and win.</li></ul>
+// Based on js/games/archaeologist.js (proven).
 import { rrect } from '../art.js';
 import { drawBanner } from '../fx.js';
 
 const DIFF = {
-  rookie: { target: 250, tries: 5, aimTime: 15 },
-  pro: { target: 300, tries: 5, aimTime: 11 },
-  legend: { target: 350, tries: 5, aimTime: 9 },
-  boost: { target: 150, tries: 5, aimTime: 25 },
-  tough: { target: 400, tries: 5, aimTime: 8 },
+  rookie: { target: 4, digs: 10 },
+  pro: { target: 5, digs: 10 },
+  legend: { target: 6, digs: 10 },
+  boost: { target: 3, digs: 10 },
+  tough: { target: 7, digs: 10 },
 };
-const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const GOOD_ICONS = ['🙈', '🙈', '🙈', '🙈', '🙈', '🙈', '🙈'];
 
 function create(env) {
   const { input, audio, fx, options } = env;
   const D = options.boost ? DIFF.boost : options.tough ? DIFF.tough : (DIFF[options.difficulty] || DIFF.rookie);
-  const SWAY = options.power === 'speed' ? 0.55 : 1;
-  const BIG = options.power === 'power' ? 1.5 : 1;
-  const S = { phase: 'intro', t: 0, swayT: 0, n: 0, points: 0, hits: 0, bestPoints: 0, aimX: 640, aimY: 300, flyT: 0, msg: null, msgT: 0, reported: false };
+  const kinds = ['good', 'good', 'good', 'good', 'good', 'good', 'good', 'bad', 'bad', 'bad', 'empty', 'empty'];
+  for (let i = kinds.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [kinds[i], kinds[j]] = [kinds[j], kinds[i]]; }
+  const spots = kinds.map((kind, i) => {
+    const c = i % 4, r = Math.floor(i / 4);
+    return {
+      x: 140 + c * 190, y: 170 + r * 140, w: 170, h: 120,
+      cx: 140 + c * 190 + 85, cy: 170 + r * 140 + 60,
+      kind, icon: kind === 'good' ? GOOD_ICONS[i % GOOD_ICONS.length] : kind === 'bad' ? '🪨' : null,
+      dug: false,
+    };
+  });
+  const S = { phase: 'intro', t: 0, swayT: 0, dig: 0, found: 0, points: 0, sel: -1, dugSpot: -1, msg: null, msgT: 0, reported: false };
   let hits = [];
-  const targetX = () => 640 + Math.sin(S.swayT * 0.8 * SWAY) * 220;
-  const targetY = () => 300;
   const say = (msg, color = '#fff') => { S.msg = msg; S.msgColor = color; S.msgT = 0; };
-  function act() {
+  function dig() {
     if (S.phase !== 'aim') return;
-    S.phase = 'shoot'; S.t = 0; S.flyT = 0; audio.play('whoosh');
+    if (S.sel < 0) { say('Tap a spot first!'); return; }
+    if (spots[S.sel].dug) { say('Already dug there!'); return; }
+    S.phase = 'dig'; S.t = 0; S.dugSpot = S.sel; audio.play('whoosh');
   }
   function endGame() {
     S.phase = 'end'; S.t = 0;
-    const win = S.points >= D.target;
+    const win = S.found >= D.target;
     say(win ? 'Hide and Seek CHAMP!' : 'GAME OVER', win ? '#fde68a' : '#cbd5e1');
     if (win) { fx.rain(1280, 160); audio.cheer(1.5); }
   }
   function report() {
-    const win = S.points >= D.target;
+    const win = S.found >= D.target;
     env.end({
       outcome: win ? 'win' : 'lose',
-      scoreline: `${S.points} POINTS · GOAL ${D.target}`,
-      stats: [`Points: <b>${S.points}</b>`, `Hits: <b>${S.hits}</b>`, `Tries: <b>${D.tries}</b>`],
-      match: { game: 'hideandseek', difficulty: options.difficulty, won: win, points: S.points, hits: S.hits, bestPoints: S.bestPoints },
+      scoreline: `${S.found} FOUND · GOAL ${D.target}`,
+      stats: [`Found: <b>${S.found}</b>`, `Points: <b>${S.points}</b>`, `Digs: <b>${D.digs}</b>`],
+      match: { game: 'hideandseek', difficulty: options.difficulty, won: win, found: S.found, points: S.points },
     });
   }
   function update(dt) {
     S.t += dt; S.msgT += dt; S.swayT += dt;
     input.setTapMode(true);
-    if (S.labelKey !== 'hideandseek') { S.labelKey = 'hideandseek'; input.setLabels('THROW!', 'THROW!'); }
+    if (S.labelKey !== 'hideandseek') { S.labelKey = 'hideandseek'; input.setLabels('DIG', 'DIG'); }
     for (const t of input.taps) for (let k = hits.length - 1; k >= 0; k--) {
       const h = hits[k];
       if (t.x >= h.x && t.x <= h.x + h.w && t.y >= h.y && t.y <= h.y + h.h) { h.fn(t); break; }
@@ -55,28 +64,22 @@ function create(env) {
     if (S.phase === 'intro') { if (S.t > 1.5) { S.phase = 'aim'; S.t = 0; } return; }
     if (S.phase === 'end') { if (!S.reported) { S.reported = true; report(); } return; }
     if (S.phase === 'aim') {
-      if (input.mx) S.aimX = clamp(S.aimX + input.mx * 300 * dt, 200, 1080);
-      if (input.my) S.aimY = clamp(S.aimY + input.my * 300 * dt, 120, 620);
-      if (input.a.pressed || input.b.pressed || S.t > D.aimTime) act();
-    } else if (S.phase === 'shoot') {
-      S.flyT += dt / 0.5;
-      if (S.flyT >= 1) {
-        const dx = S.aimX - targetX(), dy = S.aimY - targetY();
-        const dist = Math.sqrt(dx * dx + dy * dy);
-        let pts = 0;
-        if (dist < 30 * BIG) { pts = 100; S.hits++; say('PERFECT! +100', '#facc15'); audio.play('badge'); audio.cheer(1.2); fx.confetti(targetX(), targetY(), 60); }
-        else if (dist < 80 * BIG) { pts = 60; S.hits++; say('GREAT! +60', '#a3e635'); audio.play('point'); }
-        else if (dist < 140 * BIG) { pts = 30; say('GOOD! +30', '#a3e635'); audio.play('point'); }
-        else { say('MISS!', '#fca5a5'); audio.play('aww'); }
-        S.points += pts;
-        if (pts > S.bestPoints) S.bestPoints = pts;
+      if (input.a.pressed || input.b.pressed) dig();
+    } else if (S.phase === 'dig') {
+      if (S.t > 0.6) {
+        const p = spots[S.dugSpot];
+        p.dug = true;
+        if (p.kind === 'good') { S.found++; S.points += 20; say(`${p.icon} FOUND! +20`, '#facc15'); audio.play('badge'); fx.confetti(p.cx, p.cy, 40); }
+        else if (p.kind === 'bad') { say('Oh no! 🪨', '#fca5a5'); audio.play('aww'); }
+        else { say('Just empty...', '#cbd5e1'); audio.play('tick'); }
         S.phase = 'reset'; S.t = 0;
       }
     } else if (S.phase === 'reset') {
       if (S.t > 1.0) {
-        S.n++;
-        if (S.n >= D.tries) endGame();
-        else { S.aimX = 640; S.aimY = 300; S.phase = 'aim'; S.t = 0; }
+        S.dig++;
+        S.sel = -1;
+        if (S.dig >= D.digs) endGame();
+        else { S.phase = 'aim'; S.t = 0; }
       }
     }
   }
@@ -88,47 +91,45 @@ function create(env) {
     ctx.fillStyle = bg; ctx.fillRect(x0, y0, view.W, view.H);
     ctx.fillStyle = '#f8fafc'; ctx.font = "34px 'Lilita One'"; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillText('🙈 Hide and Seek 🙈', 640, 70);
-    // the moving target
-    const tx = targetX(), ty = targetY();
-    ctx.font = '110px serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText('🙈', tx, ty);
-    ctx.strokeStyle = 'rgba(255,255,255,.6)'; ctx.lineWidth = 4;
-    ctx.beginPath(); ctx.arc(tx, ty, 70 * BIG, 0, Math.PI * 2); ctx.stroke();
-    ctx.beginPath(); ctx.arc(tx, ty, 30 * BIG, 0, Math.PI * 2); ctx.stroke();
-    if (S.phase === 'aim') {
-      ctx.strokeStyle = '#facc15'; ctx.lineWidth = 3;
-      ctx.beginPath(); ctx.arc(S.aimX, S.aimY, 18, 0, Math.PI * 2); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(S.aimX - 26, S.aimY); ctx.lineTo(S.aimX - 10, S.aimY); ctx.moveTo(S.aimX + 10, S.aimY); ctx.lineTo(S.aimX + 26, S.aimY); ctx.moveTo(S.aimX, S.aimY - 26); ctx.lineTo(S.aimX, S.aimY - 10); ctx.moveTo(S.aimX, S.aimY + 10); ctx.lineTo(S.aimX, S.aimY + 26); ctx.stroke();
-      hit(140, 100, 1000, 560, t => { S.aimX = clamp(t.x, 200, 1080); S.aimY = clamp(t.y, 120, 620); audio.play('tick'); });
-    }
+    spots.forEach((p, i) => {
+      ctx.fillStyle = p.dug ? 'rgba(120,53,15,.55)' : '#d97706';
+      rrect(ctx, p.x, p.y, p.w, p.h, 20); ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,.25)'; rrect(ctx, p.x, p.y, p.w, 26, 20); ctx.fill();
+      if (p.dug && p.icon) {
+        ctx.font = '64px serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(p.icon, p.cx, p.cy);
+      }
+      if (S.sel === i && !p.dug && S.phase === 'aim') {
+        ctx.strokeStyle = '#facc15'; ctx.lineWidth = 5;
+        rrect(ctx, p.x - 4, p.y - 4, p.w + 8, p.h + 8, 24); ctx.stroke();
+      }
+      if (S.phase === 'aim' && !p.dug) hit(p.x, p.y, p.w, p.h, () => { S.sel = i; audio.play('tick'); });
+    });
     const ready = S.phase === 'aim';
     ctx.fillStyle = ready ? '#16a34a' : '#475569'; rrect(ctx, 990, 260, 240, 120, 26); ctx.fill();
     ctx.fillStyle = 'rgba(255,255,255,.2)'; rrect(ctx, 990, 260, 240, 60, 26); ctx.fill();
-    ctx.fillStyle = '#fff'; ctx.font = "40px 'Lilita One'"; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('THROW!', 1110, 322);
-    hit(990, 260, 240, 120, () => act());
-    if (ready) {
-      const k = clamp(1 - S.t / D.aimTime, 0, 1);
-      ctx.fillStyle = 'rgba(255,255,255,.15)'; rrect(ctx, 990, 392, 240, 10, 5); ctx.fill();
-      ctx.fillStyle = k > 0.3 ? '#4ade80' : '#f87171'; rrect(ctx, 990, 392, 240 * k, 10, 5); ctx.fill();
-    }
-    ctx.fillStyle = 'rgba(15,23,42,.85)'; rrect(ctx, 40, 60, 260, 150, 18); ctx.fill();
+    ctx.fillStyle = '#fff'; ctx.font = "40px 'Lilita One'"; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('DIG!', 1110, 322);
+    hit(990, 260, 240, 120, () => dig());
+    ctx.fillStyle = '#fff'; ctx.font = '800 16px Nunito'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(S.sel >= 0 ? 'Spot picked — DIG!' : 'Tap a spot!', 1110, 182);
+    ctx.fillStyle = 'rgba(15,23,42,.85)'; rrect(ctx, 990, 60, 240, 180, 18); ctx.fill();
     ctx.textAlign = 'left'; ctx.fillStyle = '#fff'; ctx.font = '900 18px Nunito';
-    ctx.fillText(`Try ${Math.min(S.n + 1, D.tries)} of ${D.tries}`, 62, 92);
-    ctx.fillText(`Points: ${S.points}  (goal ${D.target})`, 62, 122);
-    ctx.fillText(`Hits: ${S.hits}`, 62, 152);
+    ctx.fillText(`Dig ${Math.min(S.dig + 1, D.digs)} of ${D.digs}`, 1012, 92);
+    ctx.fillText(`Found: ${S.found}  (goal ${D.target})`, 1012, 122);
+    ctx.fillText(`Points: ${S.points}`, 1012, 152);
     fx.draw(ctx);
-    if (S.phase === 'aim' && S.n === 0 && S.t < 5) {
-      ctx.font = '800 17px Nunito'; const text = input.touchMode ? 'Tap to aim · tap THROW!!' : 'Use arrows to aim · SPACE to THROW!';
+    if (S.phase === 'aim' && S.dig === 0 && S.t < 5) {
+      ctx.font = '800 17px Nunito'; const text = 'Tap a spot, then tap DIG!';
       const w = ctx.measureText(text).width + 40;
       ctx.fillStyle = 'rgba(15,23,42,.8)'; rrect(ctx, 640 - w / 2, 8, w, 34, 12); ctx.fill();
       ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(text, 640, 25);
     }
     if (S.msg && S.msgT < 1.8 && S.phase !== 'end') drawBanner(ctx, S.msg, 640, 480, S.msgT, { size: 56, color: S.msgColor, glow: '#f59e0b' });
-    if (S.phase === 'end') drawBanner(ctx, S.msg, 640, 480, S.t, { size: 100, sub: `${S.points} points`, color: S.msgColor, glow: '#db2777' });
-    if (S.phase === 'intro') drawBanner(ctx, 'Hide and Seek!', 640, 480, S.t, { size: 96, color: '#fde68a', glow: '#b45309' });
+    if (S.phase === 'end') drawBanner(ctx, S.msg, 640, 480, S.t, { size: 100, sub: `${S.found} found`, color: S.msgColor, glow: '#db2777' });
+    if (S.phase === 'intro') drawBanner(ctx, 'FIND IT!', 640, 480, S.t, { size: 96, color: '#fde68a', glow: '#b45309' });
   }
   const hit = (x, y, w, h, fn) => hits.push({ x, y, w, h, fn });
-  if (typeof window !== 'undefined') window.__hideandseek = { S, act };
+  if (typeof window !== 'undefined') window.__hideandseek = { S, dig };
   audio.setCrowd(0.12);
   return { update, draw };
 }
@@ -140,7 +141,7 @@ function drawThumb(ctx, w, h, t, view) {
   bg.addColorStop(0, '#500724'); bg.addColorStop(1, '#831843');
   ctx.fillStyle = bg; ctx.fillRect(0, 0, 1280, 720);
   ctx.font = '200px serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.fillText('🙈', 640 + Math.sin(t * 0.8) * 200, 360);
+  ctx.fillText('🙈', 640, 360);
   ctx.restore();
 }
 export default {
@@ -149,9 +150,9 @@ export default {
   tagline: 'Hide and seek with your friends',
   desc: 'Hide and seek with your friends',
   music: 'menu',
-  labels: { a: 'THROW!', b: 'THROW!' },
+  labels: { a: 'DIG', b: 'DIG' },
   options: [],
-  howto: `<ul><li><b>Aim</b>: move the target with arrows / joystick, or tap where you want to throw.</li><li><b>THROW!</b>: tap it to throw. The closer to the 🙈, the more points!</li><li>5 tries per match. Score enough to reach the goal and win.</li></ul>`,
+  howto: `<ul><li>Tap a spot to pick it, then tap DIG!</li><li>Find the 🙈 — it scores +20. A 🪨 scores 0.</li><li>10 digs per match. Find enough to reach the goal and win.</li></ul>`,
   create,
   drawThumb,
 };

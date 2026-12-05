@@ -1,38 +1,101 @@
-// TEMPLATE: AIM — aim at a moving target and tap the action button.
-// Score by closeness. N tries per match. Parameterized by:
-//   storytelling Storytelling 📖 THROW! 📖 #0f172a #334155 5
-//   250 300 350 150 400 Tell a story and act it out <ul><li><b>Aim</b>: move the target with arrows / joystick, or tap where you want to throw.</li><li><b>THROW!</b>: tap it to throw. The closer to the 📖, the more points!</li><li>5 tries per match. Score enough to reach the goal and win.</li></ul>
-// Based on js/games/darts.js (proven).
+// TEMPLATE: MAKER — make something step by step, in the RIGHT order!
+// The steps are shuffled on big tappable cards. Tap them in the correct
+// order before the timer runs out. A right tap scores and advances; a
+// wrong tap costs time. Finish all the steps to make one item, then make
+// as many items as you can before the match timer ends. Reach the goal
+// to win. Parameterized by:
+//   storytelling Storytelling 📖 #0f172a #334155 Tell a story and act it out
+// Steps: Pick a hero, Choose a magic place, Start the tale, Add a dragon, Save the day, Tell the ending
 import { rrect } from '../art.js';
 import { drawBanner } from '../fx.js';
 
+const GAME_ID = 'storytelling';
+const TITLE = 'Storytelling';
+const EMOJI = '📖';
+const C1 = '#0f172a';
+const C2 = '#334155';
+// STEPS: [label, icon] in the CORRECT order. DIFF.steps takes the first N.
+const STEPS = [["Pick a hero", "🦸"], ["Choose a magic place", "🏰"], ["Start the tale", "📖"], ["Add a dragon", "🐉"], ["Save the day", "⚔️"], ["Tell the ending", "🎉"]];
+const HOWTO_STEPS = '1. Pick a hero, 2. Choose a magic place, 3. Start the tale, 4. Add a dragon, 5. Save the day, 6. Tell the ending';
+
 const DIFF = {
-  rookie: { target: 250, tries: 5, aimTime: 15 },
-  pro: { target: 300, tries: 5, aimTime: 11 },
-  legend: { target: 350, tries: 5, aimTime: 9 },
-  boost: { target: 150, tries: 5, aimTime: 25 },
-  tough: { target: 400, tries: 5, aimTime: 8 },
+  rookie: { target: 250, time: 60, steps: 4 },
+  pro: { target: 300, time: 55, steps: 5 },
+  legend: { target: 350, time: 50, steps: 5 },
+  boost: { target: 150, time: 75, steps: 4 },   // Trevor: easy game, lots of time, few steps
+  tough: { target: 400, time: 45, steps: 6 },   // others: hard game, little time, all steps
 };
+const STEP_PTS = 20;
+const ITEM_BONUS = 20;
+const WRONG_COST = 3; // seconds lost on a wrong tap
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
 function create(env) {
   const { input, audio, fx, options } = env;
   const D = options.boost ? DIFF.boost : options.tough ? DIFF.tough : (DIFF[options.difficulty] || DIFF.rookie);
-  const SWAY = options.power === 'speed' ? 0.55 : 1;
-  const BIG = options.power === 'power' ? 1.5 : 1;
-  const S = { phase: 'intro', t: 0, swayT: 0, n: 0, points: 0, hits: 0, bestPoints: 0, aimX: 640, aimY: 300, flyT: 0, msg: null, msgT: 0, reported: false };
+  // Superpowers: Speed = 50% more time, Power = each step scores 50%
+  // more and wrong taps never cost time.
+  const TIME = D.time * (options.power === 'speed' ? 1.5 : 1);
+  const STEP_SCORE = options.power === 'power' ? 30 : STEP_PTS;
+  const wrongCost = options.power === 'power' ? 0 : WRONG_COST;
+  const S = {
+    phase: 'intro', t: 0, timeLeft: TIME, points: 0, hits: 0, wrongs: 0,
+    items: 0, bestPoints: 0, itemPts: 0, stepIdx: 0, order: [], steps: [],
+    msg: null, msgT: 0, msgColor: '#fff', flashIdx: -1, flashT: 0,
+    cards: [], reported: false,
+  };
   let hits = [];
-  const targetX = () => 640 + Math.sin(S.swayT * 0.8 * SWAY) * 220;
-  const targetY = () => 300;
   const say = (msg, color = '#fff') => { S.msg = msg; S.msgColor = color; S.msgT = 0; };
-  function act() {
-    if (S.phase !== 'aim') return;
-    S.phase = 'shoot'; S.t = 0; S.flyT = 0; audio.play('whoosh');
+
+  function newItem() {
+    S.steps = STEPS.slice(0, D.steps);
+    S.order = S.steps.map((_, i) => i);
+    // Shuffle the cards (Fisher-Yates).
+    for (let i = S.order.length - 1; i > 0; i--) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [S.order[i], S.order[j]] = [S.order[j], S.order[i]];
+    }
+    S.stepIdx = 0;
+    S.itemPts = 0;
+  }
+  function tapStep(i) {
+    if (S.phase !== 'play') return;
+    if (i === S.stepIdx) {
+      // Right step! Score and move on.
+      S.points += STEP_SCORE;
+      S.itemPts += STEP_SCORE;
+      S.hits++;
+      S.stepIdx++;
+      audio.play('point');
+      fx.sparks(640, 420, 6);
+      if (S.stepIdx >= S.steps.length) {
+        // Item finished! Bonus, then a fresh shuffled item.
+        S.points += ITEM_BONUS;
+        S.itemPts += ITEM_BONUS;
+        S.items++;
+        if (S.itemPts > S.bestPoints) S.bestPoints = S.itemPts;
+        say(`🎉 ${TITLE} made! +${ITEM_BONUS} bonus!`, '#fde68a');
+        audio.play('badge');
+        audio.cheer(0.8);
+        fx.confetti(640, 300, 50);
+        newItem();
+      } else {
+        say(`✅ ${S.steps[i][0]} — nice!`, '#a3e635');
+      }
+    } else {
+      // Wrong step — it costs time!
+      S.wrongs++;
+      S.flashIdx = i;
+      S.flashT = 0;
+      if (wrongCost) S.timeLeft -= wrongCost;
+      say(wrongCost ? `❌ Not yet! Wrong step — ${wrongCost}s lost!` : '❌ Not yet! Wrong step!', '#fca5a5');
+      audio.play('fault');
+    }
   }
   function endGame() {
     S.phase = 'end'; S.t = 0;
     const win = S.points >= D.target;
-    say(win ? 'Storytelling CHAMP!' : 'GAME OVER', win ? '#fde68a' : '#cbd5e1');
+    say(win ? `${TITLE} CHAMP!` : 'TIME UP!', win ? '#fde68a' : '#cbd5e1');
     if (win) { fx.rain(1280, 160); audio.cheer(1.5); }
   }
   function report() {
@@ -40,95 +103,99 @@ function create(env) {
     env.end({
       outcome: win ? 'win' : 'lose',
       scoreline: `${S.points} POINTS · GOAL ${D.target}`,
-      stats: [`Points: <b>${S.points}</b>`, `Hits: <b>${S.hits}</b>`, `Tries: <b>${D.tries}</b>`],
-      match: { game: 'storytelling', difficulty: options.difficulty, won: win, points: S.points, hits: S.hits, bestPoints: S.bestPoints },
+      stats: [`Points: <b>${S.points}</b>`, `Items made: <b>${S.items}</b>`, `Steps right: <b>${S.hits}</b>`, `Wrong taps: <b>${S.wrongs}</b>`],
+      match: { game: GAME_ID, difficulty: options.difficulty, won: win, points: S.points, hits: S.hits, bestPoints: S.bestPoints, items: S.items, wrongs: S.wrongs },
     });
   }
   function update(dt) {
-    S.t += dt; S.msgT += dt; S.swayT += dt;
+    S.t += dt; S.msgT += dt; S.flashT += dt;
     input.setTapMode(true);
-    if (S.labelKey !== 'storytelling') { S.labelKey = 'storytelling'; input.setLabels('THROW!', 'THROW!'); }
+    if (S.labelKey !== GAME_ID) { S.labelKey = GAME_ID; input.setLabels('MAKE!', 'MAKE!'); }
     for (const t of input.taps) for (let k = hits.length - 1; k >= 0; k--) {
       const h = hits[k];
       if (t.x >= h.x && t.x <= h.x + h.w && t.y >= h.y && t.y <= h.y + h.h) { h.fn(t); break; }
     }
-    if (S.phase === 'intro') { if (S.t > 1.5) { S.phase = 'aim'; S.t = 0; } return; }
+    if (S.phase === 'intro') { if (S.t > 1.2) { S.phase = 'play'; S.t = 0; newItem(); } return; }
     if (S.phase === 'end') { if (!S.reported) { S.reported = true; report(); } return; }
-    if (S.phase === 'aim') {
-      if (input.mx) S.aimX = clamp(S.aimX + input.mx * 300 * dt, 200, 1080);
-      if (input.my) S.aimY = clamp(S.aimY + input.my * 300 * dt, 120, 620);
-      if (input.a.pressed || input.b.pressed || S.t > D.aimTime) act();
-    } else if (S.phase === 'shoot') {
-      S.flyT += dt / 0.5;
-      if (S.flyT >= 1) {
-        const dx = S.aimX - targetX(), dy = S.aimY - targetY();
-        const dist = Math.sqrt(dx * dx + dy * dy);
-        let pts = 0;
-        if (dist < 30 * BIG) { pts = 100; S.hits++; say('PERFECT! +100', '#facc15'); audio.play('badge'); audio.cheer(1.2); fx.confetti(targetX(), targetY(), 60); }
-        else if (dist < 80 * BIG) { pts = 60; S.hits++; say('GREAT! +60', '#a3e635'); audio.play('point'); }
-        else if (dist < 140 * BIG) { pts = 30; say('GOOD! +30', '#a3e635'); audio.play('point'); }
-        else { say('MISS!', '#fca5a5'); audio.play('aww'); }
-        S.points += pts;
-        if (pts > S.bestPoints) S.bestPoints = pts;
-        S.phase = 'reset'; S.t = 0;
-      }
-    } else if (S.phase === 'reset') {
-      if (S.t > 1.0) {
-        S.n++;
-        if (S.n >= D.tries) endGame();
-        else { S.aimX = 640; S.aimY = 300; S.phase = 'aim'; S.t = 0; }
-      }
+    if (S.phase === 'play') {
+      S.timeLeft -= dt;
+      if (S.timeLeft <= 0) { S.timeLeft = 0; endGame(); }
     }
   }
   function draw(ctx, view) {
     hits = [];
-    const x0 = -view.ox, y0 = -view.oy;
-    const bg = ctx.createLinearGradient(0, y0, 0, y0 + view.H);
-    bg.addColorStop(0, '#0f172a'); bg.addColorStop(1, '#334155');
-    ctx.fillStyle = bg; ctx.fillRect(x0, y0, view.W, view.H);
+    const x0 = -view.ox, y0 = -view.oy, W = view.W, H = view.H;
+    const bg = ctx.createLinearGradient(0, y0, 0, y0 + H);
+    bg.addColorStop(0, C1); bg.addColorStop(1, C2);
+    ctx.fillStyle = bg; ctx.fillRect(x0, y0, W, H);
     ctx.fillStyle = '#f8fafc'; ctx.font = "34px 'Lilita One'"; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText('📖 Storytelling 📖', 640, 70);
-    // the moving target
-    const tx = targetX(), ty = targetY();
-    ctx.font = '110px serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText('📖', tx, ty);
-    ctx.strokeStyle = 'rgba(255,255,255,.6)'; ctx.lineWidth = 4;
-    ctx.beginPath(); ctx.arc(tx, ty, 70 * BIG, 0, Math.PI * 2); ctx.stroke();
-    ctx.beginPath(); ctx.arc(tx, ty, 30 * BIG, 0, Math.PI * 2); ctx.stroke();
-    if (S.phase === 'aim') {
-      ctx.strokeStyle = '#facc15'; ctx.lineWidth = 3;
-      ctx.beginPath(); ctx.arc(S.aimX, S.aimY, 18, 0, Math.PI * 2); ctx.stroke();
-      ctx.beginPath(); ctx.moveTo(S.aimX - 26, S.aimY); ctx.lineTo(S.aimX - 10, S.aimY); ctx.moveTo(S.aimX + 10, S.aimY); ctx.lineTo(S.aimX + 26, S.aimY); ctx.moveTo(S.aimX, S.aimY - 26); ctx.lineTo(S.aimX, S.aimY - 10); ctx.moveTo(S.aimX, S.aimY + 10); ctx.lineTo(S.aimX, S.aimY + 26); ctx.stroke();
-      hit(140, 100, 1000, 560, t => { S.aimX = clamp(t.x, 200, 1080); S.aimY = clamp(t.y, 120, 620); audio.play('tick'); });
+    ctx.fillText(`${EMOJI} ${TITLE} ${EMOJI}`, 640, 52);
+    // timer bar
+    const k = clamp(S.timeLeft / TIME, 0, 1);
+    ctx.fillStyle = 'rgba(255,255,255,.15)'; rrect(ctx, 140, 82, 1000, 20, 10); ctx.fill();
+    ctx.fillStyle = k > 0.3 ? '#4ade80' : '#f87171'; rrect(ctx, 140, 82, 1000 * k, 20, 10); ctx.fill();
+    ctx.fillStyle = '#fff'; ctx.font = '900 18px Nunito';
+    ctx.fillText(`⏱️ ${Math.max(0, Math.ceil(S.timeLeft))}s left`, 640, 118);
+    // score line
+    ctx.font = '900 18px Nunito';
+    ctx.fillText(`Points: ${S.points}  (goal ${D.target})   ·   Items made: ${S.items}   ·   Steps right: ${S.hits}`, 640, 146);
+    if (S.phase === 'play') {
+      // the workbench: big emoji + the steps done so far, in order
+      ctx.font = '64px sans-serif';
+      ctx.fillText(EMOJI, 640, 210 + Math.sin(S.t * 2) * 4);
+      ctx.font = '900 18px Nunito'; ctx.fillStyle = '#fde68a';
+      ctx.fillText(S.stepIdx === 0 ? 'Tap the FIRST step!' : `Step ${S.stepIdx + 1} of ${S.steps.length} — what comes next?`, 640, 256);
+      // done-step icons, in the order you did them
+      ctx.font = '30px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      S.steps.forEach((s, i) => {
+        if (i >= S.stepIdx) return;
+        const x = 640 - (S.stepIdx - 1) * 22 + i * 44;
+        ctx.fillText(s[1], x, 286);
+      });
+      // step cards, shuffled: 2 cols for 4 steps, 3 cols for 5-6
+      const n = S.order.length;
+      const cols = n <= 4 ? 2 : 3;
+      const cw = cols === 2 ? 480 : 360;
+      const ch = 150, gap = 20;
+      const rows = Math.ceil(n / cols);
+      const gridH = rows * ch + (rows - 1) * gap;
+      const yTop = 320 + (300 - gridH) / 2;
+      S.cards = [];
+      for (let r = 0; r < rows; r++) {
+        const inRow = Math.min(cols, n - r * cols);
+        const rowW = inRow * cw + (inRow - 1) * gap;
+        const xStart = 640 - rowW / 2;
+        for (let c = 0; c < inRow; c++) {
+          const si = S.order[r * cols + c];
+          const x = xStart + c * (cw + gap), y = yTop + r * (ch + gap);
+          const done = si < S.stepIdx;
+          const flashing = S.flashIdx === si && S.flashT < 0.6;
+          ctx.fillStyle = done ? '#16a34a' : flashing ? '#dc2626' : '#1e293b';
+          rrect(ctx, x, y, cw, ch, 18); ctx.fill();
+          ctx.strokeStyle = done ? '#4ade80' : flashing ? '#fca5a5' : 'rgba(255,255,255,.35)';
+          ctx.lineWidth = 3; rrect(ctx, x, y, cw, ch, 18); ctx.stroke();
+          ctx.font = '52px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+          ctx.fillText(S.steps[si][1], x + cw / 2, y + 52);
+          ctx.fillStyle = '#fff'; ctx.font = "24px 'Lilita One'";
+          ctx.fillText(done ? `✓ ${S.steps[si][0]}` : S.steps[si][0], x + cw / 2, y + 116);
+          S.cards.push({ x, y, w: cw, h: ch, step: si });
+          hits.push({ x, y, w: cw, h: ch, fn: () => tapStep(si) });
+        }
+      }
     }
-    const ready = S.phase === 'aim';
-    ctx.fillStyle = ready ? '#16a34a' : '#475569'; rrect(ctx, 990, 260, 240, 120, 26); ctx.fill();
-    ctx.fillStyle = 'rgba(255,255,255,.2)'; rrect(ctx, 990, 260, 240, 60, 26); ctx.fill();
-    ctx.fillStyle = '#fff'; ctx.font = "40px 'Lilita One'"; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('THROW!', 1110, 322);
-    hit(990, 260, 240, 120, () => act());
-    if (ready) {
-      const k = clamp(1 - S.t / D.aimTime, 0, 1);
-      ctx.fillStyle = 'rgba(255,255,255,.15)'; rrect(ctx, 990, 392, 240, 10, 5); ctx.fill();
-      ctx.fillStyle = k > 0.3 ? '#4ade80' : '#f87171'; rrect(ctx, 990, 392, 240 * k, 10, 5); ctx.fill();
-    }
-    ctx.fillStyle = 'rgba(15,23,42,.85)'; rrect(ctx, 40, 60, 260, 150, 18); ctx.fill();
-    ctx.textAlign = 'left'; ctx.fillStyle = '#fff'; ctx.font = '900 18px Nunito';
-    ctx.fillText(`Try ${Math.min(S.n + 1, D.tries)} of ${D.tries}`, 62, 92);
-    ctx.fillText(`Points: ${S.points}  (goal ${D.target})`, 62, 122);
-    ctx.fillText(`Hits: ${S.hits}`, 62, 152);
     fx.draw(ctx);
-    if (S.phase === 'aim' && S.n === 0 && S.t < 5) {
-      ctx.font = '800 17px Nunito'; const text = input.touchMode ? 'Tap to aim · tap THROW!!' : 'Use arrows to aim · SPACE to THROW!';
+    if (S.msg && S.msgT < 1.8 && S.phase !== 'end') drawBanner(ctx, S.msg, 640, 660, S.msgT, { size: 40, color: S.msgColor, glow: '#f59e0b' });
+    if (S.phase === 'end') drawBanner(ctx, S.msg, 640, 420, S.t, { size: 88, sub: `${S.points} points · ${S.items} made`, color: S.msgColor, glow: '#f59e0b' });
+    if (S.phase === 'intro') drawBanner(ctx, `${TITLE}!`, 640, 420, S.t, { size: 96, color: '#fde68a', glow: '#f59e0b' });
+    if (S.phase === 'play' && S.t < 5 && S.items === 0 && S.stepIdx === 0) {
+      ctx.font = '800 17px Nunito'; const text = 'Tap the steps in the RIGHT order!';
       const w = ctx.measureText(text).width + 40;
       ctx.fillStyle = 'rgba(15,23,42,.8)'; rrect(ctx, 640 - w / 2, 8, w, 34, 12); ctx.fill();
       ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(text, 640, 25);
     }
-    if (S.msg && S.msgT < 1.8 && S.phase !== 'end') drawBanner(ctx, S.msg, 640, 480, S.msgT, { size: 56, color: S.msgColor, glow: '#f59e0b' });
-    if (S.phase === 'end') drawBanner(ctx, S.msg, 640, 480, S.t, { size: 100, sub: `${S.points} points`, color: S.msgColor, glow: '#db2777' });
-    if (S.phase === 'intro') drawBanner(ctx, 'Storytelling!', 640, 480, S.t, { size: 96, color: '#fde68a', glow: '#b45309' });
   }
   const hit = (x, y, w, h, fn) => hits.push({ x, y, w, h, fn });
-  if (typeof window !== 'undefined') window.__storytelling = { S, act };
+  if (typeof window !== 'undefined') window['__' + GAME_ID] = { S, D, STEPS, tapStep, newItem };
   audio.setCrowd(0.12);
   return { update, draw };
 }
@@ -137,21 +204,28 @@ function drawThumb(ctx, w, h, t, view) {
   const s = Math.max(w / 1280, h / 720);
   if (!view) { ctx.translate((w - 1280 * s) / 2, (h - 720 * s) / 2); ctx.scale(s, s); }
   const bg = ctx.createLinearGradient(0, 0, 0, 720);
-  bg.addColorStop(0, '#0f172a'); bg.addColorStop(1, '#334155');
+  bg.addColorStop(0, C1); bg.addColorStop(1, C2);
   ctx.fillStyle = bg; ctx.fillRect(0, 0, 1280, 720);
-  ctx.font = '200px serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.fillText('📖', 640 + Math.sin(t * 0.8) * 200, 360);
+  // three step cards, like the game
+  ctx.fillStyle = '#1e293b';
+  [340, 640, 940].forEach((x, i) => { rrect(ctx, x - 130, 250, 260, 180, 18); ctx.fill(); });
+  ctx.font = '80px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(STEPS[0][1], 340, 320 + Math.sin(t * 2) * 6);
+  ctx.fillText(STEPS[1][1], 640, 320 + Math.sin(t * 2 + 1) * 6);
+  ctx.fillText(STEPS[2][1], 940, 320 + Math.sin(t * 2 + 2) * 6);
+  ctx.font = "64px 'Lilita One'"; ctx.fillStyle = '#fff';
+  ctx.fillText(`${EMOJI} ${TITLE}`, 640, 520);
   ctx.restore();
 }
 export default {
-  id: 'storytelling',
-  title: 'Storytelling',
+  id: GAME_ID,
+  title: TITLE,
   tagline: 'Tell a story and act it out',
   desc: 'Tell a story and act it out',
   music: 'menu',
-  labels: { a: 'THROW!', b: 'THROW!' },
+  labels: { a: 'MAKE!', b: 'MAKE!' },
   options: [],
-  howto: `<ul><li><b>Aim</b>: move the target with arrows / joystick, or tap where you want to throw.</li><li><b>THROW!</b>: tap it to throw. The closer to the 📖, the more points!</li><li>5 tries per match. Score enough to reach the goal and win.</li></ul>`,
+  howto: `<ul><li><b>Make it in order!</b> The steps are shuffled on big cards — tap them in the <b>RIGHT order</b> to make one ${TITLE.toLowerCase()}. The right order is: ${HOWTO_STEPS}.</li><li>Each right step scores <b>${STEP_PTS} points</b>. Finish all the steps to make one item and earn a <b>+${ITEM_BONUS} bonus</b>!</li><li>A wrong tap costs <b>${WRONG_COST} seconds</b>. Make as many items as you can before the timer runs out — reach the goal to win!</li></ul>`,
   create,
   drawThumb,
 };
