@@ -8,7 +8,7 @@ const DIFF = {
   rookie: { time: 48 },
   pro: { time: 36 },
   legend: { time: 28 },
-  boost: { time: 75 },   // Trevor: easy game, lots of time
+  boost: { time: 60 },   // Trevor: easy game, lots of time
   tough: { time: 22 },   // others: hard game, little time
 };
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -18,11 +18,17 @@ const TAX_RATE = 0.08;
 // Ingredient prices are in cents; the Mall adds 8% tax (Trevor's cut).
 // Every food: what you need, and the steps to cook it.
 // Ingredient prices are in cents; the Mall adds 8% tax (Trevor's cut).
-// Trevor wanted 10,000 foods, not just 20! So there are 100 base
-// dishes x 100 flavours = 10,000 foods. The first 20 bases are the
-// original hand-written recipes; the other 80 bases get generated
-// recipes (3 ingredients + 4 steps). Each flavour adds one extra
-// ingredient to the recipe.
+// Trevor wanted 10,000,000 foods! So there are 100 base dishes
+// x 100 flavours x 1000 numbers = 10,000,000 foods. The first 20
+// bases are the original hand-written recipes; the other 80 bases
+// get generated recipes (3 ingredients + 4 steps). Each flavour adds
+// one extra ingredient to the recipe. Each (base, flavour) comes in
+// variants #1 to #1000 — #1 keeps the plain name ("Spicy Fried
+// Rice"), #2..#1000 are named e.g. "Spicy Fried Rice #427", same
+// recipe, just a number. The foods are NOT stored in an array
+// (10,000,000 objects would run the tab out of memory) — foodAt(i)
+// computes the i-th food from its indices, and search/pagination
+// work lazily over the count.
 const BASE_FOODS = [
   { id: 'friedrice', name: 'Fried Rice', icon: '🍚', lv: 1, ingredients: [{ n: 'Rice', i: '🍚', c: 100 }, { n: 'Egg', i: '🥚', c: 80 }, { n: 'Peas', i: '🫛', c: 70 }, { n: 'Soy sauce', i: '🫙', c: 80 }], steps: ['Fry the egg', 'Add the rice', 'Add the peas', 'Pour on the soy sauce', 'Stir-fry it all!'] },
   { id: 'fries', name: 'Fries', icon: '🍟', lv: 2, ingredients: [{ n: 'Potato', i: '🥔', c: 80 }, { n: 'Salt', i: '🧂', c: 40 }, { n: 'Ketchup', i: '🍅', c: 60 }], steps: ['Cut the potato into sticks', 'Fry them till they are golden', 'Sprinkle on the salt', 'Add the ketchup', 'Crunchy and yummy!'] },
@@ -109,22 +115,127 @@ const MODIFIERS = ['', 'Spicy', 'Cheesy', 'Crispy', 'Sweet', 'Sour', 'Salty', 'H
   'Baked', 'Fried', 'Steamed', 'Roasted', 'Boiled', 'Chilled', 'Warm', 'Toasty', 'Spiced', 'Zesty',
   'Tangy', 'Savory', 'Rich', 'Light', 'Healthy', 'Fancy', 'Silly', 'Funny', 'Brave', 'Fast',
   'Slow', 'Big', 'Small', 'Red', 'Green', 'Blue', 'Pink', 'Purple', 'Orange', 'Yellow'];
-// 100 bases x 100 flavours = 10,000 foods. Flavour-major order, so
-// browsing shows different dishes on each page (page 1 = the 100
-// plain dishes, then Spicy, Cheesy, ...).
-const FOODS = [];
-for (const mod of MODIFIERS) {
-  for (const base of ALL_BASES) {
-    if (!mod) { FOODS.push(base); continue; }
-    FOODS.push({
-      id: base.id + '_' + mod.toLowerCase(),
-      name: mod + ' ' + base.name,
-      icon: base.icon,
-      lv: base.lv,
-      ingredients: [...base.ingredients, { n: mod, i: '⭐', c: 30 }],
-      steps: base.steps,
-    });
+// 100 bases x 100 flavours x 1000 numbers = 10,000,000 foods.
+// Index order: number first (slowest), then flavour, then base —
+// so the first 10,000 foods are the plain #1 dishes in the old
+// order (page 1 = the plain dishes, then Spicy, Cheesy, ...),
+// and #2 starts at index 10,000. foodAt(i) builds the i-th food
+// from its indices; nothing is stored in a big array.
+const NUM_VARIANTS = 1000;
+const FOODS_COUNT = ALL_BASES.length * MODIFIERS.length * NUM_VARIANTS; // 10,000,000
+const fmtN = n => String(n).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
+function foodFromParts(modIdx, baseIdx, num) {
+  const base = ALL_BASES[baseIdx];
+  const mod = MODIFIERS[modIdx];
+  if (num === 1 && !mod) return base;
+  return {
+    id: base.id + (mod ? '_' + mod.toLowerCase() : '') + (num === 1 ? '' : '#' + num),
+    name: (mod ? mod + ' ' + base.name : base.name) + (num === 1 ? '' : ' #' + num),
+    icon: base.icon,
+    lv: base.lv,
+    ingredients: mod ? [...base.ingredients, { n: mod, i: '⭐', c: 30 }] : base.ingredients,
+    steps: base.steps,
+  };
+}
+function foodAt(i) {
+  if (i < 0 || i >= FOODS_COUNT) return null;
+  const num = Math.floor(i / 10000) + 1;
+  const rest = i % 10000;
+  return foodFromParts(Math.floor(rest / 100), rest % 100, num);
+}
+// Lowercased "flavour base" text for every (flavour, base) pair,
+// so search can test all 10,000 pairs without building foods.
+const TEXT_NAMES = [];
+for (let m = 0; m < MODIFIERS.length; m++)
+  for (let b = 0; b < ALL_BASES.length; b++)
+    TEXT_NAMES.push(((MODIFIERS[m] ? MODIFIERS[m] + ' ' : '') + ALL_BASES[b].name).toLowerCase());
+// A set of variant numbers: { count, nth(k) } — the k-th number
+// (0-based) in the set, in ascending order. Cached per (mode, digits).
+const NUM_SET_CACHE = new Map();
+function numSet(mode, d) {
+  const key = mode + ':' + (d || '');
+  let s = NUM_SET_CACHE.get(key);
+  if (s) return s;
+  let arr = null;
+  if (mode === 'starts' || mode === 'contains' || mode === 'containsGt1') {
+    arr = [];
+    for (let n = 1; n <= NUM_VARIANTS; n++) {
+      const ns = String(n);
+      if (mode === 'starts' && ns.startsWith(d)) arr.push(n);
+      else if (mode === 'contains' && ns.includes(d)) arr.push(n);
+      else if (mode === 'containsGt1' && n > 1 && ns.includes(d)) arr.push(n);
+    }
   }
+  s = {
+    count: arr ? arr.length : (mode === 'all' ? NUM_VARIANTS : NUM_VARIANTS - 1),
+    nth: k => arr ? arr[k] : (mode === 'all' ? k + 1 : k + 2),
+  };
+  NUM_SET_CACHE.set(key, s);
+  return s;
+}
+// A lazy list of foods: { length, at(k), slice(a, b) }. The full
+// list is all 10,000,000 foods; a search list is the matches.
+function makeList(count, at) {
+  return {
+    length: count, at,
+    slice(a, b) { const out = []; for (let i = a; i < b && i < count; i++) { const f = at(i); if (f) out.push(f); } return out; },
+  };
+}
+function fullList() { return makeList(FOODS_COUNT, foodAt); }
+// Search without enumerating 10,000,000 foods: split the query into
+// a text part (flavour/base words) and a number part (digits), find
+// the matching (flavour, base) pairs (10,000 cheap checks), and let
+// each pair contribute its matching variant numbers. The match count
+// is the sum over pairs; the k-th match is found by binary search
+// over the pairs' running totals, then the k-th number in that pair.
+function searchList(qRaw) {
+  const q = qRaw.trim().toLowerCase();
+  if (!q) return fullList();
+  let textPart = q, numMode = null, numDigits = '';
+  const hashIdx = q.indexOf('#');
+  if (hashIdx >= 0) {
+    textPart = q.slice(0, hashIdx);
+    const after = q.slice(hashIdx + 1).trim();
+    if (after === '') numMode = 'gt1';
+    else if (/^\d+$/.test(after)) { numMode = 'starts'; numDigits = after; }
+    else return makeList(0, () => null);
+  } else {
+    const dm = q.match(/^(.*?)\s*(\d+)$/);
+    if (dm) { textPart = dm[1]; numMode = 'contains'; numDigits = dm[2]; }
+  }
+  textPart = textPart.trim();
+  // Matching pairs: [pairIdx, full] — full = the text is inside the
+  // "flavour base" name itself (any variant matches); otherwise the
+  // text only fits at the end of the name, so it needs a " #N"
+  // suffix (variant #2 or later).
+  const pairs = [];
+  if (textPart === '') {
+    for (let p = 0; p < 10000; p++) pairs.push([p, true]);
+  } else {
+    for (let p = 0; p < 10000; p++) {
+      const T = TEXT_NAMES[p];
+      if (T.includes(textPart)) pairs.push([p, true]);
+      else if ((T + ' ').includes(textPart)) pairs.push([p, false]);
+    }
+  }
+  const sets = pairs.map(([p, full]) => {
+    if (numMode === 'starts') return numSet('starts', numDigits);
+    if (numMode === 'contains') return numSet(full ? 'contains' : 'containsGt1', numDigits);
+    if (numMode === 'gt1') return numSet('gt1');
+    return numSet(full ? 'all' : 'gt1');
+  });
+  const cum = [];
+  let total = 0;
+  for (const s of sets) { total += s.count; cum.push(total); }
+  function at(k) {
+    if (k < 0 || k >= total) return null;
+    let lo = 0, hi = cum.length - 1;
+    while (lo < hi) { const mid = (lo + hi) >> 1; if (cum[mid] > k) hi = mid; else lo = mid + 1; }
+    const prev = lo === 0 ? 0 : cum[lo - 1];
+    const [p] = pairs[lo];
+    return foodFromParts(Math.floor(p / 100), p % 100, sets[lo].nth(k - prev));
+  }
+  return makeList(total, at);
 }
 const fmtMoney = c => '$' + (c / 100).toFixed(2);
 
@@ -153,14 +264,23 @@ function create(env) {
   const isOwner = isOwnerName(profile?.name);
   const myLevel = (() => { try { return playerLevel(profile || {}).level || 1; } catch (e) { return 1; } })();
   const canCook = f => isOwner || (f.lv || 1) <= myLevel;
-  const S = { phase: 'pick', t: 0, q: '', qPrev: null, list: FOODS.slice(), page: 0, keysDown: null, food: null, dish: 0, done: 0, burned: 0, stepsDone: 0, step: 0, act: 0, timeLeft: TIME, msg: null, msgT: 0, msgColor: '#fff', bought: false, buying: false, labelKey: '', reported: false };
+  const S = { phase: 'pick', t: 0, q: '', qPrev: null, list: fullList(), page: 0, keysDown: null, food: null, dish: 0, done: 0, burned: 0, stepsDone: 0, step: 0, act: 0, timeLeft: TIME, msg: null, msgT: 0, msgColor: '#fff', bought: false, buying: false, labelKey: '', reported: false, _pf: null };
 
   function runSearch() {
     if (S.q === S.qPrev) return;
     S.qPrev = S.q;
     S.page = 0;
-    const q = S.q.trim().toLowerCase();
-    S.list = q ? FOODS.filter(f => f.name.toLowerCase().includes(q)) : FOODS.slice();
+    S._pf = null;
+    S.list = searchList(S.q);
+  }
+  // The 20 foods on the current page, cached — the page is drawn
+  // every frame, but the foods only change when the page or the
+  // search changes, so rebuild them only then.
+  function getPageFoods() {
+    if (S._pf && S._pf.list === S.list && S._pf.page === S.page) return S._pf.foods;
+    const foods = S.list.slice(S.page * 20, S.page * 20 + 20);
+    S._pf = { list: S.list, page: S.page, foods };
+    return foods;
   }
   function searchKey(ch) {
     if (ch === '⌫') S.q = S.q.slice(0, -1);
@@ -224,7 +344,7 @@ function create(env) {
   function nextDish() {
     S.dish++;
     if (S.dish >= dishesTotal) { endGame(); return; }
-    S.phase = 'pick'; S.t = 0; S.q = ''; S.qPrev = null; S.list = FOODS.slice(); S.food = null; S.msg = null;
+    S.phase = 'pick'; S.t = 0; S.q = ''; S.qPrev = null; S.list = fullList(); S._pf = null; S.food = null; S.msg = null;
   }
   function endGame() {
     S.phase = 'end'; S.t = 0;
@@ -256,6 +376,7 @@ function create(env) {
       for (const code of now) {
         if (S.keysDown.has(code)) continue;
         if (/^Key[A-Z]$/.test(code)) searchKey(code.slice(3));
+        else if (/^Digit[0-9]$/.test(code)) searchKey(code.slice(5)); // type a variant number, e.g. "pizza 427"
         else if (code === 'Backspace') searchKey('⌫');
         else if (code === 'Space') searchKey(' ');
       }
@@ -265,7 +386,7 @@ function create(env) {
         const i = hits.findIndex(h => t.x >= h.x && t.x <= h.x + h.w && t.y >= h.y && t.y <= h.y + h.h);
         if (i >= 0) { const h = hits[i]; if (h.kind === 'key') searchKey(h.ch); else if (h.kind === 'food') pickFood(h.food); else if (h.kind === 'pageback' && S.page > 0) { S.page--; audio.play('tick'); } else if (h.kind === 'pagenext') { const pc = Math.max(1, Math.ceil(S.list.length / 20)); if (S.page < pc - 1) { S.page++; audio.play('tick'); } } break; }
       }
-      if (input.a.pressed && S.list.length) pickFood(S.list[0]);
+      if (input.a.pressed && S.list.length) pickFood(S.list.at(0));
     } else if (S.phase === 'recipe') {
       for (const t of input.taps) {
         const i = hits.findIndex(h => t.x >= h.x && t.x <= h.x + h.w && t.y >= h.y && t.y <= h.y + h.h);
@@ -341,7 +462,7 @@ function create(env) {
       ctx.fillText(S.q ? S.q + '▌' : 'Tap letters to search…', 188, 193);
       ctx.textAlign = 'center'; ctx.fillStyle = '#cbd5e1'; ctx.font = '800 15px Nunito';
       const pageCount = Math.max(1, Math.ceil(S.list.length / 20));
-      ctx.fillText(S.q ? (S.list.length ? `${S.list.length} food${S.list.length === 1 ? '' : 's'} found — tap one to cook it! · Page ${S.page + 1}/${pageCount}` : 'No food with those letters — try fewer letters') : `${FOODS.length} foods — tap one to cook it! · Page ${S.page + 1}/${pageCount}`, 640, 228);
+      ctx.fillText(S.q ? (S.list.length ? `${fmtN(S.list.length)} food${S.list.length === 1 ? '' : 's'} found — tap one to cook it! · Page ${fmtN(S.page + 1)}/${fmtN(pageCount)}` : 'No food with those letters — try fewer letters') : `${fmtN(S.list.length)} foods — tap one to cook it! · Page ${fmtN(S.page + 1)}/${fmtN(pageCount)}`, 640, 228);
       // letter keys (compact, so all 20 foods fit below)
       const key = (label, x, y, w) => drawBtn(ctx, x, y, w, 36, label, '#334155', 'key', { ch: label });
       const rows = ['QWERTYUIOP', 'ASDFGHJKL', 'ZXCVBNM'];
@@ -356,8 +477,8 @@ function create(env) {
       drawBtn(ctx, 640 + 18, 238 + 3 * 42, 190, 36, '✕ CLEAR', '#334155', 'key', { ch: '✕' });
       // matching foods — 20 per page, 5 across x 4 down, so they all
       // fit on the screen at once (no row is cut off). Tap Next to see
-      // more foods — there are 10,000 of them!
-      const pageFoods = S.list.slice(S.page * 20, S.page * 20 + 20);
+      // more foods — there are 10,000,000 of them!
+      const pageFoods = getPageFoods();
       pageFoods.forEach((f, k) => {
         const col = k % 5, row = Math.floor(k / 5), x = 170 + col * 190, y = 402 + row * 68;
         const locked = !canCook(f);
@@ -466,7 +587,7 @@ function create(env) {
 
   if (env.debug) env.debug({ S });
   // Test hook: lets a test read the game state (phase, picked food, timer, level gate).
-  if (typeof window !== 'undefined') window.__cooking = { S, FOODS, ALL_BASES, MODIFIERS, canCook, myLevel, isOwner };
+  if (typeof window !== 'undefined') window.__cooking = { S, FOODS_COUNT, foodAt, searchList, ALL_BASES, MODIFIERS, canCook, myLevel, isOwner };
   audio.setCrowd(0.15);
   return { update, draw };
 }
@@ -492,14 +613,14 @@ export default {
   id: 'cooking',
   title: 'Cooking',
   tagline: 'Search a food, get the recipe, cook it before it burns!',
-  desc: 'Cook like Cooking Mama! Search any of 10,000 foods and get its recipe. Trevor can cook anything! Everyone else starts with only rice and unlocks more foods as they level up. Buy the ingredients at the Shopping Mall first, then SEE the food on the plate and COOK it with your hands — chop, stir, fry and more — before it burns!',
+  desc: 'Cook like Cooking Mama! Search any of 10,000,000 foods and get its recipe. Trevor can cook anything! Everyone else starts with only rice and unlocks more foods as they level up. Buy the ingredients at the Shopping Mall first, then SEE the food on the plate and COOK it with your hands — chop, stir, fry and more — before it burns!',
   music: 'mall',
   labels: { a: 'PICK', b: 'COOK' },
   options: [
     { key: 'dishes', label: 'Dishes', default: 1, choices: [{ v: '1', label: '1 dish', sub: 'quick' }, { v: '2', label: '2 dishes', sub: 'standard' }, { v: '3', label: '3 dishes', sub: 'long' }, { v: '5', label: '5 dishes', sub: 'feast' }] },
   ],
   howto: `<ul>
-    <li>Search any of <b>10,000 foods</b>: tap the letters (or type) and tap a food to see its recipe. Or tap <b>Next ▶</b> to flip through the pages — there are 500 pages of food! <b>Trevor can cook anything!</b> Everyone else starts with only <b>rice</b> and unlocks more foods as they level up — reach a higher level to cook more!</li>
+    <li>Search any of <b>10,000,000 foods</b>: tap the letters (or type) and tap a food to see its recipe. Or tap <b>Next ▶</b> to flip through the pages — there are 500,000 pages of food! Every food also comes in numbered versions like <b>Pizza #427</b> — search "pizza 427" to find one. <b>Trevor can cook anything!</b> Everyone else starts with only <b>rice</b> and unlocks more foods as they level up — reach a higher level to cook more!</li>
     <li>Buy the ingredients at the <b>Shopping Mall</b> first — tap the orange Buy button. It costs money, and 8% goes to Trevor.</li>
     <li>Then tap <b>Start cooking!</b> — like Cooking Mama, you <b>SEE the food on the plate</b> and cook it with your hands: <b>tap the plate</b> to chop 🔪, stir 🥄, fry 🔥, shape ✋ and add 👉 each step, in order, before the timer runs out.</li>
     <li>Tapping the wrong step makes it burn faster. If the timer runs out — <b>🔥 oh no, your food is burned!</b></li>
