@@ -421,7 +421,7 @@ const COMING = [,
   ['Chalk Art', '🖍️', 'Draw with chalk — coming soon!'],
   ['Shadow Puppet', '👤', 'Make shadow puppets — coming soon!']];   // Trevor: "Now add a comeing soon for any game you want" (Bowling) + "Another game but don't tell me I'll find out myself" (Fishing, a surprise) + "make 2 more games" (Basketball + Racing) + "Add 3 more games" (Cooking + Treasure Hunt + Swimming, 2026-11-27) + "Make 7 more games coming soon" (Dance + Gardening + Baking + Skateboard + Hide and Seek + Magic + Space, 2026-11-27) + "Make 23 more games" (Volleyball + Tennis + Golf + Hockey + Boxing + Karate + Yoga + Running + Cycling + Climbing + Surfing + Skiing + Snowboarding + Ice Skating + Diving + Sailing + Flying + Driving + Train + Building + Painting + Music + Singing, 2026-11-27) + "Make it a 30 games more" (Chess + Puzzle + Memory + Dominoes + Archery + Fencing + Badminton + Cricket + Rugby + Lacrosse + Table Tennis + Darts + Pool + Horse Riding + Camping + Picnic + Zoo + Farm + Circus + Puppet Show + Storytelling + Science + Robot + Dinosaur + Pirate + Knight + Ninja + Superhero + Detective + Doctor, 2026-11-27) + "Add 39 more" (Astronaut + Vet + Teacher + Writer + Photographer + Librarian + Postman + Mechanic + Hairdresser + Fashion + Jeweller + Toy Maker + Candy Maker + Ice Cream Maker + Pizza Maker + Burger Maker + Sushi Maker + Juice Maker + Popcorn + Movie + Actor + Comedian + Clown + Acrobat + Juggler + Strongman + Firefighter + Lifeguard + Park Ranger + Explorer + Archaeologist + Geologist + Astronomer + Biologist + Chemist + Inventor + Engineer + Bus Driver + Taxi Driver, 2026-11-27) + "Add 50 more" (Snowman + Sandcastle + Kite + Balloon + Bubble + Snowball + Snow Cone + Lemonade + Donut Shop + Chocolate + Cake Shop + Bread + Noodle Shop + Sandwich Shop + Fruit Shop + Flower Shop + Pet Shop + Book Shop + Guitar + Piano + Drums + Violin + Trumpet + Flute + Harp + Karaoke + Disco + Party + Birthday + Christmas + Halloween + Easter + New Year + Carnival + Roller Coaster + Merry-Go-Round + Bumper Cars + Haunted House + Escape Room + Laser Tag + Water Fight + Trampoline + Playground + Sandbox + Swing + Seesaw + Tug of War + Hopscotch + Hula Hoop + Yo-Yo, 2026-11-27) + "Add 100" (Aquarium + Butterfly + Ladybug + Bee + Ant + Spider + Snake + Frog + Turtle + Hamster + Parrot + Owl + Eagle + Penguin + Polar Bear + Panda + Koala + Monkey + Elephant + Giraffe + Tiger + Zebra + Hippo + Rhino + Crocodile + Shark + Whale + Dolphin + Octopus + Crab + Starfish + Jellyfish + Coral + Shell + Mermaid + Unicorn + Dragon + Phoenix + Wizard + Witch + Vampire + Zombie + Werewolf + Skeleton + Frankenstein + Alien + UFO + Moon + Sun + Cloud + Rain + Rainbow + Lightning + Thunder + Wind + Tornado + Volcano + Mountain + Jungle + River + Waterfall + Cave + Mine + Crystal + Mirror + Clock + Calendar + Globe + Flag + Crown + Throne + Castle + Palace + Temple + Church + Shrine + Bridge + Tunnel + Road + Traffic Light + Stop Sign + Parking + Gas Station + Car Wash + Tire + Helmet + Gloves + Boots + Hat + Glasses + Watch + Wallet + Backpack + Umbrella + Sunglasses + Scarf + Socks + Shoes + Slippers + Sandals, 2026-11-27) + "Add 50 more" (Ferry + Submarine + Cruise + Speedboat + Kayak + Glider + Helicopter + Tram + Metro + Monorail + Cable Car + Funicular + Rickshaw + Scooter + Roller Skates + Trapeze + Sparkler + Lantern + Candle + Torch + Campfire + Magnifying Glass + DNA + Atom + Satellite + Mars + Galaxy + Comet + Eclipse + Aurora + Time Machine + Portal + Dream + Nightmare + Sleep + Pillow + Treehouse + Igloo + Frost + Sled + Snowmobile + Ambulance + Police Car + Garbage Truck + Food Truck + Weightlifting + Rowing + Handball + Water Polo + Mountaineering, 2026-11-27) + "Add 50 more" again (Drawing + Sculpting + Pottery + Knitting + Sewing + Embroidery + Origami + Calligraphy + Graffiti + Mural + Collage + Scrapbook + Diary + Poetry + Songwriting + DJ + Breakdance + Ballet + Tap Dance + Jazz + Rock + Palm Reading + Astrology + Horoscope + Zodiac + Feng Shui + Meditation + Geocaching + Galleon + Captain + Shipwright + Trench + Blizzard + Geothermal + Hot Spring + Steam Room + Spa + Massage + Manicure + Pedicure + Makeup + Shave + Shampoo + Toothbrush + Floss + Pharmacist + Nurse + Surgeon + Paramedic + First Aid, 2026-11-27) + "Add 33" (CPR + Blood Donation + Organ Donation + Anatomy + Brain + Lungs + Eyes + Ears + Nose + Mouth + Tongue + Hand + Finger + Thumb + Knee + Heel + Calf + Thigh + Seaplane + BMX + Croquet + Horseshoes + Cornhole + Ladder Toss + Bean Bag + Frisbee + Boomerang + Lego + Slime + Sand Art + Finger Painting + Chalk Art + Shadow Puppet, 2026-11-27). Trevor's grandpa likes to fish. RULE: do NOT tell Trevor what the new games are — he finds them himself on the hub.
 
-const state = { user: null, profile: null, view: 'games', lbKind: 'points', editing: false, avatar: { ...DEFAULT_AVATAR } };
+const state = { user: null, profile: null, view: 'games', lbKind: 'points', editing: false, returning: false, avatar: { ...DEFAULT_AVATAR } };
 const input = new Input();
 
 // A superpower bought in the mall search is held for the next match.
@@ -467,6 +467,7 @@ function hideLoading() { $('#loading').classList.add('done'); }
 
 async function onUser(user) {
   state.user = user;
+  state.returning = false;
   if (!user) {
     state.profile = null;
     hideLoading(); show('screen-landing'); audio.music('menu');
@@ -476,6 +477,16 @@ async function onUser(user) {
     const p = await backend.loadProfile();
     hideLoading();
     if (!p) { openSetup(false); return; }
+    // Trevor: after logging out and signing in with Gmail, ask for the
+    // name — don't just put the player straight in as Trevor.
+    let askName = false;
+    try { askName = sessionStorage.getItem('robloc_ask_name') === '1'; sessionStorage.removeItem('robloc_ask_name'); } catch {}
+    if (askName) {
+      state.profile = p;
+      state.returning = true;
+      openSetup(false);
+      return;
+    }
     state.profile = p;
     enterHub();
   } catch (e) {
@@ -547,7 +558,7 @@ function openSetup(editing) {
   state.editing = editing;
   state.avatar = { ...DEFAULT_AVATAR, ...(state.profile?.avatar || {}) };
   $('#name-input').value = editing ? state.profile.name : '';
-  $('#setup-title').textContent = editing ? 'Edit your player' : 'Create your player';
+  $('#setup-title').textContent = editing ? 'Edit your player' : (state.returning ? "Who's playing?" : 'Create your player');
   $('#btn-setup-done').textContent = editing ? 'Save' : "Let's play!";
   $('#setup-error').classList.add('hidden');
   markSwatches(); show('screen-setup');
@@ -565,8 +576,13 @@ $('#btn-setup-done').addEventListener('click', async () => {
     if (state.editing) {
       await backend.updateIdentity({ name: v.name, avatar: state.avatar });
       state.profile = normalizeProfile({ ...state.profile, name: v.name, avatar: { ...state.avatar } });
+    } else if (state.returning && v.name.toLowerCase() === state.profile.name.toLowerCase()) {
+      // Same name as the saved profile — keep all progress, just play.
+      state.returning = false;
     } else {
+      // A different name after signing in: a fresh player on this account.
       state.profile = await backend.createProfile({ name: v.name, avatar: { ...state.avatar } });
+      state.returning = false;
     }
     enterHub();
   } catch (e) {
@@ -580,6 +596,7 @@ $('#btn-setup-done').addEventListener('click', async () => {
 // which account to play with (Trevor, 2026-12-03). backend.signOut runs
 // onUser(null), which shows screen-landing.
 $('#btn-setup-logout').addEventListener('click', async () => {
+  try { sessionStorage.setItem('robloc_ask_name', '1'); } catch {}
   try { await backend.signOut(); }
   catch (e) { console.error(e); showError('#setup-error', 'Could not log out: ' + (e.code || e.message)); }
 });
@@ -685,6 +702,29 @@ function rollNumber(sel, from, to, animate, fmt) {
 }
 
 $$('.tab').forEach(t => t.addEventListener('click', () => switchView(t.dataset.view)));
+// Game search: type a name, only matching cards stay (Trevor asked for it).
+let gameQuery = '';
+function applyGameFilter() {
+  const q = gameQuery.trim().toLowerCase();
+  let shown = 0;
+  $$('#games-grid .game-card, #games-grid .hunted-spooky').forEach(el => {
+    const match = !q || (el.textContent || '').toLowerCase().includes(q);
+    el.classList.toggle('hidden', !match);
+    if (match) shown++;
+  });
+  $('#game-search-empty').classList.toggle('hidden', !q || shown > 0);
+}
+$('#game-search').addEventListener('input', e => {
+  gameQuery = e.target.value;
+  $('#game-search-clear').classList.toggle('hidden', !e.target.value);
+  applyGameFilter();
+});
+$('#game-search-clear').addEventListener('click', () => {
+  const input = $('#game-search');
+  input.value = ''; gameQuery = '';
+  $('#game-search-clear').classList.add('hidden');
+  applyGameFilter(); input.focus();
+});
 function switchView(v) {
   state.view = v;
   $$('.tab').forEach(t => t.classList.toggle('active', t.dataset.view === v));
@@ -726,6 +766,7 @@ function renderGames() {
       <div class="card-body"><h3 class="card-title">${name}</h3><p class="card-sub">${sub}</p></div>`;
     grid.appendChild(card);
   });
+  applyGameFilter();
 }
 
 let thumbRAF = 0;
@@ -958,7 +999,7 @@ $('#btn-settings').addEventListener('click', () => {
 $('#btn-settings-close').addEventListener('click', () => { $('#settings').classList.add('hidden'); disarmStartOver(); });
 $('#btn-edit-profile').addEventListener('click', () => { $('#settings').classList.add('hidden'); disarmStartOver(); openSetup(true); });
 $('#profile-chip').addEventListener('click', () => openSetup(true));
-$('#btn-signout').addEventListener('click', async () => { $('#settings').classList.add('hidden'); disarmStartOver(); await backend.signOut(); });
+$('#btn-signout').addEventListener('click', async () => { $('#settings').classList.add('hidden'); disarmStartOver(); try { sessionStorage.setItem('robloc_ask_name', '1'); } catch {} await backend.signOut(); });
 // Start over: erase everything and begin again from zero. Two taps, so a
 // stray tap cannot wipe a player. The owner never sees this button.
 let startOverArmed = false;

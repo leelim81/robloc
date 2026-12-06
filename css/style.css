@@ -184,6 +184,13 @@ button { font: inherit; color: inherit; cursor: pointer; border: 0; background: 
 .view.active { display: block; animation: screenIn .35s ease; }
 
 .games-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 18px; }
+/* Search bar above the games grid — sticky so it's always reachable. */
+.game-search { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 10px; background: rgba(15, 23, 42, .92); backdrop-filter: blur(6px); border: 1px solid var(--line); border-radius: 16px; padding: 10px 14px; margin-bottom: 16px; }
+.game-search input { flex: 1; min-width: 0; background: transparent; border: 0; outline: 0; color: #fff; font-size: 20px; font-weight: 700; font-family: var(--body); }
+.game-search input::placeholder { color: var(--muted); }
+.search-icon { font-size: 22px; }
+.search-clear { width: 36px; height: 36px; border-radius: 50%; background: rgba(255,255,255,.12); color: #fff; font-size: 16px; flex: none; }
+.search-empty { text-align: center; color: var(--muted); font-size: 20px; font-weight: 700; padding: 30px 0; }
 /* Spooky line at the top of the Hunted chooser page, above the one game card. */
 .hunted-spooky {
   grid-column: 1 / -1; text-align: center; padding: 18px 16px; border-radius: 18px;
