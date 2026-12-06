@@ -15,7 +15,7 @@ const DIFF = {
   rookie: { time: 75, target: 6, ghost: 120, boss: 160 },
   pro: { time: 60, target: 8, ghost: 140, boss: 180 },
   legend: { time: 50, target: 10, ghost: 160, boss: 200 },
-  boost: { time: 90, target: 6, ghost: 110, boss: 150 },   // win-chance matches (Trevor wins about 90%)
+  boost: { time: 80, target: 6, ghost: 115, boss: 155 },   // win-chance matches (Trevor wins about 90%)
   tough: { time: 45, target: 12, ghost: 180, boss: 210 },  // others: hard game, so they win about 25%
 };
 const SWEET_KINDS = [

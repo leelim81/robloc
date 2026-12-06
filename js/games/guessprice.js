@@ -8,7 +8,7 @@ const DIFF = {
   rookie: { spread: [0.45, 1.6], time: 12, cpu: 0.45 },
   pro: { spread: [0.25, 0.75], time: 9, cpu: 0.6 },
   legend: { spread: [0.1, 0.35], time: 7, cpu: 0.75 },
-  boost: { spread: [0.6, 2], time: 14, cpu: 0.15 },   // win-chance matches
+  boost: { spread: [0.55, 1.85], time: 13, cpu: 0.25 },   // win-chance matches
   tough: { spread: [0.05, 0.2], time: 5, cpu: 0.9 },  // others: hard game, so they win about 25%
 };
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));

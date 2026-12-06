@@ -11,7 +11,7 @@ const DIFF = {
   rookie: { target: 250, time: 12 },
   pro: { target: 300, time: 10 },
   legend: { target: 350, time: 8 },
-  boost: { target: 150, time: 20 },
+  boost: { target: 200, time: 15 },
   tough: { target: 400, time: 6 },
 };
 const ROUNDS = 8;

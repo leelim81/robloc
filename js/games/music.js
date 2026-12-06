@@ -10,7 +10,7 @@ const DIFF = {
   rookie: { target: 5, rounds: 8 },
   pro: { target: 6, rounds: 8 },
   legend: { target: 7, rounds: 8 },
-  boost: { target: 4, rounds: 8 },
+  boost: { target: 4, rounds: 7 },
   tough: { target: 7, rounds: 8 },
 };
 // The 4 choices per round: the game's emoji + 3 distractors.

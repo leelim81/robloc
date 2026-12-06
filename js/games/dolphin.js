@@ -9,7 +9,7 @@ const DIFF = {
   rookie: { target: 250, speed: 260, spawn: 1.15, coinRate: 0.45, time: 45 },
   pro: { target: 300, speed: 300, spawn: 0.95, coinRate: 0.42, time: 45 },
   legend: { target: 350, speed: 340, spawn: 0.80, coinRate: 0.40, time: 45 },
-  boost: { target: 150, speed: 200, spawn: 1.60, coinRate: 0.65, time: 45 },
+  boost: { target: 200, speed: 230, spawn: 1.35, coinRate: 0.55, time: 45 },
   tough: { target: 400, speed: 380, spawn: 0.65, coinRate: 0.35, time: 45 },
 };
 const KIND = 'water'; // 'land' | 'water' | 'sky' | 'vertical'

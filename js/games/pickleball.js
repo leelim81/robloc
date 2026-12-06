@@ -9,7 +9,7 @@ const DIFF = {
   rookie: { speed: 3.5, react: 0.38, err: 1.4, q: 0.5, letOut: 0.35 },
   pro: { speed: 4.3, react: 0.26, err: 0.9, q: 0.72, letOut: 0.7 },
   legend: { speed: 5.0, react: 0.16, err: 0.55, q: 0.88, letOut: 0.92 },
-  boost: { speed: 2.4, react: 0.7, err: 2.6, q: 0.25, letOut: 0.05 },  // win-chance matches
+  boost: { speed: 2.8, react: 0.55, err: 2.1, q: 0.35, letOut: 0.15 },  // win-chance matches
   tough: { speed: 5.8, react: 0.1, err: 0.35, q: 0.95, letOut: 0.98 },  // others: hard game, so they win about 25%
 };
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));

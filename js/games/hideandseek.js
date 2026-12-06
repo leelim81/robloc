@@ -10,7 +10,7 @@ const DIFF = {
   rookie: { target: 4, digs: 10 },
   pro: { target: 5, digs: 10 },
   legend: { target: 6, digs: 10 },
-  boost: { target: 3, digs: 10 },
+  boost: { target: 3, digs: 9 },
   tough: { target: 7, digs: 10 },
 };
 const GOOD_ICONS = ['🙈', '🙈', '🙈', '🙈', '🙈', '🙈', '🙈'];

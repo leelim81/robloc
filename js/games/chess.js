@@ -11,7 +11,7 @@ const DIFF = {
   rookie: { target: 250 },
   pro: { target: 300 },
   legend: { target: 350 },
-  boost: { target: 200 },
+  boost: { target: 220 },
   tough: { target: 400 },
 };
 const VAL = { p: 1, n: 3, b: 3, r: 5, q: 9, k: 0, P: 1, N: 3, B: 3, R: 5, Q: 9, K: 0 };

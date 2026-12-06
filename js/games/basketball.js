@@ -8,7 +8,7 @@ const DIFF = {
   rookie: { target: 6, shots: 10, aimTime: 15 },
   pro: { target: 8, shots: 10, aimTime: 11 },
   legend: { target: 9, shots: 10, aimTime: 9 },
-  boost: { target: 4, shots: 10, aimTime: 25 },   // win-chance matches
+  boost: { target: 5, shots: 10, aimTime: 20 },   // win-chance matches
   tough: { target: 10, shots: 10, aimTime: 8 },  // others: hard game, so they win about 25%
 };
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));

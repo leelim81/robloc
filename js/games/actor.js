@@ -7,7 +7,7 @@ const DIFF = {
   rookie: { target: 5, rounds: 8 },
   pro: { target: 6, rounds: 8 },
   legend: { target: 8, rounds: 8 },
-  boost: { target: 3, rounds: 8 },   // win-chance matches
+  boost: { target: 4, rounds: 8 },   // win-chance matches
   tough: { target: 9, rounds: 8 },  // others: hard game, so they win about 25%
 };
 const EMOTIONS = [

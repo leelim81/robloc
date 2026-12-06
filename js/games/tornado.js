@@ -11,7 +11,7 @@ const DIFF = {
   rookie: { target: 6, items: 10 },
   pro: { target: 7, items: 10 },
   legend: { target: 8, items: 10 },
-  boost: { target: 5, items: 10 },
+  boost: { target: 5, items: 9 },
   tough: { target: 9, items: 10 },
 };
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));

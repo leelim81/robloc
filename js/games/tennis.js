@@ -15,7 +15,7 @@ const DIFF = {
   rookie: { target: 250, speed: 340, padW: 150, cpuW: 130, cpuSpeed: 300, cpuMiss: 0.18, time: 90 },
   pro: { target: 300, speed: 400, padW: 140, cpuW: 120, cpuSpeed: 360, cpuMiss: 0.12, time: 90 },
   legend: { target: 350, speed: 460, padW: 130, cpuW: 110, cpuSpeed: 430, cpuMiss: 0.08, time: 90 },
-  boost: { target: 150, speed: 260, padW: 200, cpuW: 160, cpuSpeed: 260, cpuMiss: 0.35, time: 90 },
+  boost: { target: 200, speed: 300, padW: 175, cpuW: 145, cpuSpeed: 290, cpuMiss: 0.25, time: 90 },
   tough: { target: 400, speed: 520, padW: 110, cpuW: 100, cpuSpeed: 520, cpuMiss: 0.05, time: 90 },
 };
 const GAME_ID = 'tennis';

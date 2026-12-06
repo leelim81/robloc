@@ -13,7 +13,7 @@ const DIFF = {
   rookie: { target: 250, speed: 260, spawn: 1.15, coinRate: 0.45, lightRate: 0.10, time: 45, lanes: 3, roadW: 600 },
   pro: { target: 300, speed: 300, spawn: 0.95, coinRate: 0.42, lightRate: 0.12, time: 45, lanes: 3, roadW: 600 },
   legend: { target: 350, speed: 340, spawn: 0.80, coinRate: 0.40, lightRate: 0.14, time: 45, lanes: 3, roadW: 600 },
-  boost: { target: 150, speed: 200, spawn: 1.60, coinRate: 0.65, lightRate: 0.08, time: 45, lanes: 4, roadW: 720 },
+  boost: { target: 200, speed: 230, spawn: 1.35, coinRate: 0.55, lightRate: 0.09, time: 45, lanes: 3, roadW: 660 },
   tough: { target: 400, speed: 380, spawn: 0.65, coinRate: 0.35, lightRate: 0.16, time: 45, lanes: 3, roadW: 560 },
 };
 const PLAYER_Y = 560;

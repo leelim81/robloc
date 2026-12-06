@@ -9,7 +9,7 @@ const DIFF = {
   rookie: { speed: 0.8, tackle: 1.4, keeper: 0.5, shootSkill: 0.55, think: 0.45 },
   pro: { speed: 0.93, tackle: 2.0, keeper: 0.66, shootSkill: 0.75, think: 0.3 },
   legend: { speed: 1.04, tackle: 2.8, keeper: 0.8, shootSkill: 0.9, think: 0.18 },
-  boost: { speed: 0.55, tackle: 0.2, keeper: 0.12, shootSkill: 0.1, think: 1.2 },  // win-chance matches
+  boost: { speed: 0.63, tackle: 0.6, keeper: 0.25, shootSkill: 0.25, think: 0.95 },  // win-chance matches
   tough: { speed: 1.15, tackle: 3.5, keeper: 0.92, shootSkill: 0.97, think: 0.12 },  // others: hard game, so they win about 25%
 };
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));

@@ -22,7 +22,7 @@ const DIFF = {
   rookie: { target: 250, time: 60, steps: 4 },
   pro: { target: 300, time: 55, steps: 5 },
   legend: { target: 350, time: 50, steps: 5 },
-  boost: { target: 150, time: 75, steps: 4 },   // Trevor: easy game, lots of time, few steps
+  boost: { target: 200, time: 65, steps: 4 },   // Trevor: easy game, lots of time, few steps
   tough: { target: 400, time: 45, steps: 6 },   // others: hard game, little time, all steps
 };
 const STEP_PTS = 20;

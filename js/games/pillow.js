@@ -12,7 +12,7 @@ const DIFF = {
   rookie: { target: 250, R: 1.25 },
   pro: { target: 300, R: 1.1 },
   legend: { target: 350, R: 1.0 },
-  boost: { target: 150, R: 1.6 },
+  boost: { target: 200, R: 1.4 },
   tough: { target: 400, R: 0.75 },
 };
 const THROWS = 5;

@@ -12,7 +12,7 @@ const DIFF = {
   rookie: { target: 250, beat: 0.78, travel: 2.3, perfect: 0.10, good: 0.22, notes: 48, extra: 0 },
   pro: { target: 300, beat: 0.68, travel: 2.0, perfect: 0.09, good: 0.20, notes: 48, extra: 0.08 },
   legend: { target: 350, beat: 0.60, travel: 1.8, perfect: 0.08, good: 0.17, notes: 48, extra: 0.15 },
-  boost: { target: 150, beat: 0.95, travel: 2.9, perfect: 0.17, good: 0.34, notes: 48, extra: 0 },
+  boost: { target: 200, beat: 0.82, travel: 2.5, perfect: 0.13, good: 0.28, notes: 48, extra: 0 },
   tough: { target: 400, beat: 0.52, travel: 1.55, perfect: 0.06, good: 0.13, notes: 48, extra: 0.25 },
 };
 const LANES = 4;

@@ -12,7 +12,7 @@ const DIFF = {
   rookie: { target: 250, tap: 5, drain: 6, time: 12 },
   pro: { target: 300, tap: 5, drain: 8, time: 12 },
   legend: { target: 350, tap: 4.5, drain: 10, time: 12 },
-  boost: { target: 150, tap: 7, drain: 3, time: 14 },
+  boost: { target: 200, tap: 6, drain: 4.5, time: 13 },
   tough: { target: 400, tap: 3, drain: 12, time: 12 },
 };
 const ROUNDS = 3;

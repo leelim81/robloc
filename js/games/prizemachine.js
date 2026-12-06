@@ -7,7 +7,7 @@ const DIFF = {
   rookie: { grab: 0.8, slip: 0.12, reach: 48, aimTime: 11 },
   pro: { grab: 0.6, slip: 0.22, reach: 40, aimTime: 9 },
   legend: { grab: 0.45, slip: 0.32, reach: 34, aimTime: 8 },
-  boost: { grab: 0.95, slip: 0.03, reach: 58, aimTime: 18 },   // win-chance matches
+  boost: { grab: 0.9, slip: 0.06, reach: 54, aimTime: 15 },   // win-chance matches
   tough: { grab: 0.3, slip: 0.45, reach: 28, aimTime: 5 },  // others: hard game, so they win about 25%
 };
 const PRIZES = [
