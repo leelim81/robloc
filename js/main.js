@@ -1151,7 +1151,7 @@ const host = {
       state.profile = normalizeProfile(res.profile);
       setTimeout(() => {
         countUp('#rw-points', res.reward.points); countUp('#rw-coins', res.reward.coins, true);
-        countUp('#rw-money', res.reward.cents || 0, false, c => '+$' + (c / 100).toFixed(2));
+        countUp('#rw-money', res.reward.cents || 0, false, c => (c < 0 ? '-$' : '+$') + (Math.abs(c) / 100).toFixed(2));
         res.newBadges.forEach((id, i) => {
           const b = BADGE_MAP[id]; if (!b) return;
           const d = document.createElement('div'); d.className = 'mini-badge'; d.style.animationDelay = (0.8 + i * 0.25) + 's';

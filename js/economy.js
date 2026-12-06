@@ -3996,8 +3996,17 @@ export function computeRewards(match) {
   if (match.doublePoints) pts = Math.min(MAX_POINTS_PER_MATCH * 2, pts * 2);
   // The Double Coins superpower doubles the coins (up to twice the cap).
   if (match.doubleCoins) coins = Math.min(MAX_COINS_PER_MATCH * 2, coins * 2);
-  // Dollars: 75¢ for every coin, plus $10 for a win (or $5 for a draw, $1 even for a loss), with a few random cents like a real paycheck. Winning pays a lot more than losing, so your money keeps growing even when you lose (Trevor, 2026-12-05).
-  const cents = coins * 75 + (match.won ? 1000 : draw ? 500 : 100) + Math.floor(Math.random() * 100);
+  // Dollars (Trevor, 2026-12-06): "If you lose you lose money ($50-80)".
+  // Win = 75c per coin + $50 bonus, so a win pays clearly more than the
+  // most a loss can cost. A loss COSTS a random $50-$80 (no coins part —
+  // you keep the coins, but the dollars go down). A draw is in between.
+  // The Shield superpower turns a loss into a draw, so it also saves you
+  // the $50-$80. (Was: win +$10, loss +$1 — losing still earned money.)
+  const cents = match.won
+    ? coins * 75 + 5000 + Math.floor(Math.random() * 100)
+    : draw
+      ? coins * 75 + 500 + Math.floor(Math.random() * 100)
+      : -(5000 + Math.floor(Math.random() * 3001));
   return { points: pts, coins, cents };
 }
 
@@ -4169,11 +4178,18 @@ export function applyMatch(profile, match) {
   // drops below 2500, nobody drops below 0.
   const eloFloor = isOwnerName(p.name) ? TREVOR_ELO : 0;
   const newElo = Math.max(eloFloor, (p.elo || 0) + (match.won ? ELO_WIN : match.draw ? ELO_DRAW : ELO_LOSS));
+  // Money can never go below $0 in TOTAL — a loss costs $50-$80 but
+  // never puts you in debt. The floor is on the total (base + earned -
+  // spent), not on the earned field alone: Trevor's base is huge so he
+  // loses the full $50-$80, while a new player with $10 just goes to $0.
+  const minEarnedCents = -(BigInt(p.moneyBase || '0') * 100n) + BigInt(p.moneySpentCents || '0');
+  const newMoneyCents = BigInt(p.moneyEarnedCents || '0') + BigInt(reward.cents);
+  const clampedMoneyCents = newMoneyCents < minEarnedCents ? minEarnedCents : newMoneyCents;
   const next = {
     points: p.points + reward.points,
     coinsEarned: p.coinsEarned + reward.coins,
     totalCoinsEarned: p.totalCoinsEarned + reward.coins,
-    moneyEarnedCents: String(BigInt(p.moneyEarnedCents || '0') + BigInt(reward.cents)),
+    moneyEarnedCents: String(clampedMoneyCents),
     elo: newElo,
     stats,
   };
