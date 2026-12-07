@@ -1,11 +1,6 @@
-// TEMPLATE: MAKER — make something step by step, in the RIGHT order!
-// The steps are shuffled on big tappable cards. Tap them in the correct
-// order before the timer runs out. A right tap scores and advances; a
-// wrong tap costs time. Finish all the steps to make one item, then make
-// as many items as you can before the match timer ends. Reach the goal
-// to win. Parameterized by:
+// TEMPLATE: TEND — sit by the campfire.
+// Parameterized by:
 //   campfire Campfire 🏕️ #500724 #831843 Sit by the campfire
-// Steps: Gather dry sticks, Stack them up, Light the fire, Add more wood, Roast marshmallows, Sing a song
 import { rrect } from '../art.js';
 import { drawBanner } from '../fx.js';
 
@@ -14,191 +9,179 @@ const TITLE = 'Campfire';
 const EMOJI = '🏕️';
 const C1 = '#500724';
 const C2 = '#831843';
-// STEPS: [label, icon] in the CORRECT order. DIFF.steps takes the first N.
-const STEPS = [["Gather dry sticks", "🪵"], ["Stack them up", "🔥"], ["Light the fire", "🕯️"], ["Add more wood", "🪵"], ["Roast marshmallows", "🍡"], ["Sing a song", "🎵"]];
-const HOWTO_STEPS = '1. Gather dry sticks, 2. Stack them up, 3. Light the fire, 4. Add more wood, 5. Roast marshmallows, 6. Sing a song';
-
 const DIFF = {
   rookie: { target: 250, time: 60, steps: 4 },
   pro: { target: 300, time: 55, steps: 5 },
   legend: { target: 350, time: 50, steps: 5 },
-  boost: { target: 200, time: 65, steps: 4 },   // Trevor: easy game, lots of time, few steps
-  tough: { target: 400, time: 45, steps: 6 },   // others: hard game, little time, all steps
+  boost: { target: 200, time: 65, steps: 4 },
+  tough: { target: 400, time: 45, steps: 6 },
 };
-const STEP_PTS = 20;
-const ITEM_BONUS = 20;
-const WRONG_COST = 3; // seconds lost on a wrong tap
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const ACTIONS = [{"n": "Add Wood", "i": "🪵"}, {"n": "Blow", "i": "💨"}, {"n": "Roast", "i": "🍡"}];
+const ITEM_X = [280, 520, 760, 1000];
 
 function create(env) {
   const { input, audio, fx, options } = env;
   const D = options.boost ? DIFF.boost : options.tough ? DIFF.tough : (DIFF[options.difficulty] || DIFF.rookie);
-  // Superpowers: Speed = 50% more time, Power = each step scores 50%
-  // more and wrong taps never cost time.
+  // Superpowers: Speed = 50% more time (or slower movement); Power = 1.5x points.
   const TIME = D.time * (options.power === 'speed' ? 1.5 : 1);
-  const STEP_SCORE = options.power === 'power' ? 30 : STEP_PTS;
-  const wrongCost = options.power === 'power' ? 0 : WRONG_COST;
+  const PWR = options.power === 'power' ? 1.5 : 1;
   const S = {
-    phase: 'intro', t: 0, timeLeft: TIME, points: 0, hits: 0, wrongs: 0,
-    items: 0, bestPoints: 0, itemPts: 0, stepIdx: 0, order: [], steps: [],
-    msg: null, msgT: 0, msgColor: '#fff', flashIdx: -1, flashT: 0,
-    cards: [], reported: false,
+    phase: 'intro', t: 0, timeLeft: TIME, points: 0, hits: 0, bestPoints: 0,
+    msg: null, msgT: 0, msgColor: '#fff', reported: false, action: -1, items: [], tended: 0
   };
   let hits = [];
   const say = (msg, color = '#fff') => { S.msg = msg; S.msgColor = color; S.msgT = 0; };
-
-  function newItem() {
-    S.steps = STEPS.slice(0, D.steps);
-    S.order = S.steps.map((_, i) => i);
-    // Shuffle the cards (Fisher-Yates).
-    for (let i = S.order.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [S.order[i], S.order[j]] = [S.order[j], S.order[i]];
-    }
-    S.stepIdx = 0;
-    S.itemPts = 0;
+  const addPts = (n, x, y) => {
+    const v = Math.max(0, Math.round(n * PWR));
+    S.points += v;
+    if (S.points > S.bestPoints) S.bestPoints = S.points;
+    if (x !== undefined) fx.text(`+${v}`, x, y, { color: '#4ade80', size: 30 });
+    return v;
+  };
+  function newItems() {
+    S.items = ITEM_X.map(x => ({ x, y: 400, need: (Math.random() * 3) | 0, count: 0, ready: false, wait: 0 }));
+    S.action = -1;
   }
-  function tapStep(i) {
-    if (S.phase !== 'play') return;
-    if (i === S.stepIdx) {
-      // Right step! Score and move on.
-      S.points += STEP_SCORE;
-      S.itemPts += STEP_SCORE;
+  function tapAction(i) {
+    if (S.phase !== 'play') return false;
+    S.action = (S.action === i) ? -1 : i;
+    audio.play('tick');
+    return true;
+  }
+  function tapItem(k) {
+    if (S.phase !== 'play' || S.action < 0) return false;
+    const it = S.items[k];
+    if (!it) return false;
+    if (it.need === S.action) {
       S.hits++;
-      S.stepIdx++;
-      audio.play('point');
-      fx.sparks(640, 420, 6);
-      if (S.stepIdx >= S.steps.length) {
-        // Item finished! Bonus, then a fresh shuffled item.
-        S.points += ITEM_BONUS;
-        S.itemPts += ITEM_BONUS;
-        S.items++;
-        if (S.itemPts > S.bestPoints) S.bestPoints = S.itemPts;
-        say(`🎉 ${TITLE} made! +${ITEM_BONUS} bonus!`, '#fde68a');
-        audio.play('badge');
-        audio.cheer(0.8);
-        fx.confetti(640, 300, 50);
-        newItem();
+      if (it.ready) {
+        addPts(25, it.x, it.y - 90); say('Marshmallows roasted! +25', '#fde68a');
+        audio.play('badge'); fx.confetti(it.x, it.y - 40, 20);
+        it.ready = false; it.count = 0; it.need = (Math.random() * 3) | 0; it.wait = 0;
       } else {
-        say(`✅ ${S.steps[i][0]} — nice!`, '#a3e635');
+        it.count++; addPts(15, it.x, it.y - 90); audio.play('point');
+        if (it.count >= 3) { it.ready = true; say('It is ready! Tap it again!', '#fde68a'); }
+        else { it.need = (Math.random() * 3) | 0; say('Nice!', '#a3e635'); }
+        it.wait = 0;
       }
-    } else {
-      // Wrong step — it costs time!
-      S.wrongs++;
-      S.flashIdx = i;
-      S.flashT = 0;
-      if (wrongCost) S.timeLeft -= wrongCost;
-      say(wrongCost ? `❌ Not yet! Wrong step — ${wrongCost}s lost!` : '❌ Not yet! Wrong step!', '#fca5a5');
-      audio.play('fault');
+      return true;
     }
+    S.points = Math.max(0, S.points - 5);
+    say('Wrong care! -5', '#fca5a5'); audio.play('aww');
+    return false;
   }
+  function act(a, k) { tapAction(a); return tapItem(k); }
   function endGame() {
     S.phase = 'end'; S.t = 0;
     const win = S.points >= D.target;
     say(win ? `${TITLE} CHAMP!` : 'TIME UP!', win ? '#fde68a' : '#cbd5e1');
     if (win) { fx.rain(1280, 160); audio.cheer(1.5); }
+    else audio.play('aww');
   }
   function report() {
     const win = S.points >= D.target;
     env.end({
       outcome: win ? 'win' : 'lose',
       scoreline: `${S.points} POINTS · GOAL ${D.target}`,
-      stats: [`Points: <b>${S.points}</b>`, `Items made: <b>${S.items}</b>`, `Steps right: <b>${S.hits}</b>`, `Wrong taps: <b>${S.wrongs}</b>`],
-      match: { game: GAME_ID, difficulty: options.difficulty, won: win, points: S.points, hits: S.hits, bestPoints: S.bestPoints, items: S.items, wrongs: S.wrongs },
+      stats: [`Points: <b>${S.points}</b>`, `Tended: <b>${S.hits}</b>`],
+      match: { game: GAME_ID, difficulty: options.difficulty, won: win, points: S.points, hits: S.hits, bestPoints: S.bestPoints },
     });
   }
   function update(dt) {
-    S.t += dt; S.msgT += dt; S.flashT += dt;
+    S.t += dt; S.msgT += dt;
     input.setTapMode(true);
-    if (S.labelKey !== GAME_ID) { S.labelKey = GAME_ID; input.setLabels('MAKE!', 'MAKE!'); }
     for (const t of input.taps) for (let k = hits.length - 1; k >= 0; k--) {
       const h = hits[k];
       if (t.x >= h.x && t.x <= h.x + h.w && t.y >= h.y && t.y <= h.y + h.h) { h.fn(t); break; }
     }
-    if (S.phase === 'intro') { if (S.t > 1.2) { S.phase = 'play'; S.t = 0; newItem(); } return; }
+    if (S.phase === 'intro') { if (S.t > 1.5) { S.phase = 'play'; S.t = 0; newItems(); } return; }
     if (S.phase === 'end') { if (!S.reported) { S.reported = true; report(); } return; }
-    if (S.phase === 'play') {
-      S.timeLeft -= dt;
-      if (S.timeLeft <= 0) { S.timeLeft = 0; endGame(); }
+    if (S.phase !== 'play') return;
+    S.timeLeft -= dt;
+    for (const it of S.items) {
+      if (it.ready) continue;
+      it.wait += dt;
+      if (it.wait > 12) { it.wait = 0; it.need = (it.need + 1 + ((Math.random() * 2) | 0)) % 3; }
     }
+    if (S.timeLeft <= 0) { S.timeLeft = 0; endGame(); }
   }
   function draw(ctx, view) {
     hits = [];
-    const x0 = -view.ox, y0 = -view.oy, W = view.W, H = view.H;
-    const bg = ctx.createLinearGradient(0, y0, 0, y0 + H);
+    const x0 = -view.ox, y0 = -view.oy;
+    const bg = ctx.createLinearGradient(0, y0, 0, y0 + view.H);
     bg.addColorStop(0, C1); bg.addColorStop(1, C2);
-    ctx.fillStyle = bg; ctx.fillRect(x0, y0, W, H);
+    ctx.fillStyle = bg; ctx.fillRect(x0, y0, view.W, view.H);
     ctx.fillStyle = '#f8fafc'; ctx.font = "34px 'Lilita One'"; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
     ctx.fillText(`${EMOJI} ${TITLE} ${EMOJI}`, 640, 52);
-    // timer bar
-    const k = clamp(S.timeLeft / TIME, 0, 1);
-    ctx.fillStyle = 'rgba(255,255,255,.15)'; rrect(ctx, 140, 82, 1000, 20, 10); ctx.fill();
-    ctx.fillStyle = k > 0.3 ? '#4ade80' : '#f87171'; rrect(ctx, 140, 82, 1000 * k, 20, 10); ctx.fill();
-    ctx.fillStyle = '#fff'; ctx.font = '900 18px Nunito';
-    ctx.fillText(`⏱️ ${Math.max(0, Math.ceil(S.timeLeft))}s left`, 640, 118);
-    // score line
-    ctx.font = '900 18px Nunito';
-    ctx.fillText(`Points: ${S.points}  (goal ${D.target})   ·   Items made: ${S.items}   ·   Steps right: ${S.hits}`, 640, 146);
-    if (S.phase === 'play') {
-      // the workbench: big emoji + the steps done so far, in order
-      ctx.font = '64px sans-serif';
-      ctx.fillText(EMOJI, 640, 210 + Math.sin(S.t * 2) * 4);
-      ctx.font = '900 18px Nunito'; ctx.fillStyle = '#fde68a';
-      ctx.fillText(S.stepIdx === 0 ? 'Tap the FIRST step!' : `Step ${S.stepIdx + 1} of ${S.steps.length} — what comes next?`, 640, 256);
-      // done-step icons, in the order you did them
-      ctx.font = '30px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      S.steps.forEach((s, i) => {
-        if (i >= S.stepIdx) return;
-        const x = 640 - (S.stepIdx - 1) * 22 + i * 44;
-        ctx.fillText(s[1], x, 286);
-      });
-      // step cards, shuffled: 2 cols for 4 steps, 3 cols for 5-6
-      const n = S.order.length;
-      const cols = n <= 4 ? 2 : 3;
-      const cw = cols === 2 ? 480 : 360;
-      const ch = 150, gap = 20;
-      const rows = Math.ceil(n / cols);
-      const gridH = rows * ch + (rows - 1) * gap;
-      const yTop = 320 + (300 - gridH) / 2;
-      S.cards = [];
-      for (let r = 0; r < rows; r++) {
-        const inRow = Math.min(cols, n - r * cols);
-        const rowW = inRow * cw + (inRow - 1) * gap;
-        const xStart = 640 - rowW / 2;
-        for (let c = 0; c < inRow; c++) {
-          const si = S.order[r * cols + c];
-          const x = xStart + c * (cw + gap), y = yTop + r * (ch + gap);
-          const done = si < S.stepIdx;
-          const flashing = S.flashIdx === si && S.flashT < 0.6;
-          ctx.fillStyle = done ? '#16a34a' : flashing ? '#dc2626' : '#1e293b';
-          rrect(ctx, x, y, cw, ch, 18); ctx.fill();
-          ctx.strokeStyle = done ? '#4ade80' : flashing ? '#fca5a5' : 'rgba(255,255,255,.35)';
-          ctx.lineWidth = 3; rrect(ctx, x, y, cw, ch, 18); ctx.stroke();
-          ctx.font = '52px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-          ctx.fillText(S.steps[si][1], x + cw / 2, y + 52);
-          ctx.fillStyle = '#fff'; ctx.font = "24px 'Lilita One'";
-          ctx.fillText(done ? `✓ ${S.steps[si][0]}` : S.steps[si][0], x + cw / 2, y + 116);
-          S.cards.push({ x, y, w: cw, h: ch, step: si });
-          hits.push({ x, y, w: cw, h: ch, fn: () => tapStep(si) });
-        }
+    // HUD
+    ctx.fillStyle = 'rgba(15,23,42,.85)'; rrect(ctx, 24, 16, 340, 66, 14); ctx.fill();
+    ctx.textAlign = 'left'; ctx.fillStyle = '#fff'; ctx.font = '900 19px Nunito';
+    ctx.fillText(`Score: ${S.points}  (goal ${D.target})`, 42, 40);
+    ctx.fillText(`Time: ${Math.ceil(S.timeLeft)}s`, 42, 66);
+    ctx.fillStyle = 'rgba(15,23,42,.85)'; rrect(ctx, 916, 16, 340, 66, 14); ctx.fill();
+    ctx.fillStyle = '#fff'; ctx.font = '900 19px Nunito';
+    ctx.fillText(`Tended: ${S.hits}`, 934, 40);
+    const prog = clamp(1 - S.timeLeft / TIME, 0, 1);
+    ctx.fillStyle = 'rgba(255,255,255,.18)'; rrect(ctx, 934, 58, 304, 10, 5); ctx.fill();
+    ctx.fillStyle = '#4ade80'; rrect(ctx, 934, 58, 304 * prog, 10, 5); ctx.fill();
+    ctx.fillStyle = '#78350f'; ctx.fillRect(0, 520, 1280, 200);
+    ctx.fillStyle = '#fde68a'; ctx.font = '70px serif'; ctx.textAlign = 'center'; ctx.fillText('🌙', 1150, 170);
+    ctx.fillStyle = '#fff'; ctx.font = '30px serif'; ctx.fillText('⭐', 200, 150); ctx.fillText('⭐', 640, 120);
+    for (let k = 0; k < S.items.length; k++) {
+      const it = S.items[k];
+            const flame = 50 + it.count * 26 + (it.ready ? 30 : 0);
+      ctx.font = `${flame}px serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText('🔥', it.x, it.y - 10);
+      ctx.fillStyle = '#92400e'; rrect(ctx, it.x - 70, it.y + 34, 140, 22, 8); ctx.fill();
+      ctx.fillStyle = '#78350f'; ctx.font = '30px serif'; ctx.fillText('🪵', it.x - 30, it.y + 46); ctx.fillText('🪵', it.x + 30, it.y + 46);
+      // need bubble
+      ctx.fillStyle = it.ready ? '#fde68a' : 'rgba(255,255,255,.95)';
+      ctx.beginPath(); ctx.arc(it.x, it.y - 118, 34, 0, Math.PI * 2); ctx.fill();
+      ctx.font = '36px serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(it.ready ? '✨' : ACTIONS[it.need].i, it.x, it.y - 116);
+      if (it.ready) {
+        ctx.fillStyle = '#fff'; ctx.font = '900 17px Nunito';
+        ctx.fillText('READY!', it.x, it.y - 62);
+      } else if (it.count > 0) {
+        ctx.fillStyle = '#fff'; ctx.font = '900 17px Nunito';
+        ctx.fillText('♥'.repeat(it.count), it.x, it.y - 62);
       }
+      if (S.phase === 'play') hit(it.x - 90, it.y - 160, 180, 220, () => tapItem(k));
+    }
+    // action buttons
+    const AW = 220, AH = 104, AY = 566;
+    const ax0 = 640 - (ACTIONS.length * (AW + 16)) / 2 + 8;
+    for (let i = 0; i < ACTIONS.length; i++) {
+      const x = ax0 + i * (AW + 16);
+      ctx.fillStyle = S.action === i ? '#fde68a' : 'rgba(255,255,255,.95)';
+      rrect(ctx, x, AY, AW, AH, 14); ctx.fill();
+      if (S.action === i) { ctx.strokeStyle = '#f59e0b'; ctx.lineWidth = 5; rrect(ctx, x, AY, AW, AH, 14); ctx.stroke(); }
+      ctx.font = '46px serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(ACTIONS[i].i, x + AW / 2, AY + 38);
+      ctx.fillStyle = '#0f172a'; ctx.font = '900 17px Nunito';
+      ctx.fillText(ACTIONS[i].n, x + AW / 2, AY + 84);
+      if (S.phase === 'play') hit(x, AY, AW, AH, () => tapAction(i));
+    }
+    if (S.phase === 'play' && S.action < 0) {
+      ctx.font = '800 17px Nunito';
+      const text = 'Tap an action below, then tap the one that needs it!';
+      const w = ctx.measureText(text).width + 40;
+      ctx.fillStyle = 'rgba(15,23,42,.8)'; rrect(ctx, 640 - w / 2, 96, w, 30, 12); ctx.fill();
+      ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(text, 640, 111);
     }
     fx.draw(ctx);
-    if (S.msg && S.msgT < 1.8 && S.phase !== 'end') drawBanner(ctx, S.msg, 640, 660, S.msgT, { size: 40, color: S.msgColor, glow: '#f59e0b' });
-    if (S.phase === 'end') drawBanner(ctx, S.msg, 640, 420, S.t, { size: 88, sub: `${S.points} points · ${S.items} made`, color: S.msgColor, glow: '#f59e0b' });
-    if (S.phase === 'intro') drawBanner(ctx, `${TITLE}!`, 640, 420, S.t, { size: 96, color: '#fde68a', glow: '#f59e0b' });
-    if (S.phase === 'play' && S.t < 5 && S.items === 0 && S.stepIdx === 0) {
-      ctx.font = '800 17px Nunito'; const text = 'Tap the steps in the RIGHT order!';
-      const w = ctx.measureText(text).width + 40;
-      ctx.fillStyle = 'rgba(15,23,42,.8)'; rrect(ctx, 640 - w / 2, 8, w, 34, 12); ctx.fill();
-      ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(text, 640, 25);
-    }
+    if (S.msg && S.msgT < 1.2 && S.phase !== 'end') drawBanner(ctx, S.msg, 640, 330, S.msgT, { size: 56, color: S.msgColor, glow: '#f59e0b' });
+    if (S.phase === 'end') drawBanner(ctx, S.msg, 640, 330, S.t, { size: 88, sub: `${S.points} points`, color: S.msgColor, glow: '#db2777' });
+    if (S.phase === 'intro') drawBanner(ctx, `${TITLE}!`, 640, 330, S.t, { size: 96, color: '#fde68a', glow: '#b45309' });
   }
   const hit = (x, y, w, h, fn) => hits.push({ x, y, w, h, fn });
-  if (typeof window !== 'undefined') window['__' + GAME_ID] = { S, D, STEPS, tapStep, newItem };
+  if (typeof window !== 'undefined') window['__campfire'] = { S, D, tapAction, tapItem, act, newItems };
   audio.setCrowd(0.12);
   return { update, draw };
 }
+
+// ---------- menu thumbnail (module level — never inside create) ----------
 function drawThumb(ctx, w, h, t, view) {
   ctx.save();
   const s = Math.max(w / 1280, h / 720);
@@ -206,26 +189,25 @@ function drawThumb(ctx, w, h, t, view) {
   const bg = ctx.createLinearGradient(0, 0, 0, 720);
   bg.addColorStop(0, C1); bg.addColorStop(1, C2);
   ctx.fillStyle = bg; ctx.fillRect(0, 0, 1280, 720);
-  // three step cards, like the game
-  ctx.fillStyle = '#1e293b';
-  [340, 640, 940].forEach((x, i) => { rrect(ctx, x - 130, 250, 260, 180, 18); ctx.fill(); });
-  ctx.font = '80px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.fillText(STEPS[0][1], 340, 320 + Math.sin(t * 2) * 6);
-  ctx.fillText(STEPS[1][1], 640, 320 + Math.sin(t * 2 + 1) * 6);
-  ctx.fillText(STEPS[2][1], 940, 320 + Math.sin(t * 2 + 2) * 6);
-  ctx.font = "64px 'Lilita One'"; ctx.fillStyle = '#fff';
-  ctx.fillText(`${EMOJI} ${TITLE}`, 640, 520);
+  for (let i = 0; i < 4; i++) {
+    ctx.font = '110px serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('🔥', 280 + i * 240, 420);
+  }
+  ctx.font = '180px serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(EMOJI, 640, 330);
   ctx.restore();
 }
+
+
 export default {
   id: GAME_ID,
   title: TITLE,
-  tagline: 'Sit by the campfire',
-  desc: 'Sit by the campfire',
+  tagline: "Sit by the campfire",
+  desc: "Sit by the campfire",
   music: 'menu',
-  labels: { a: 'MAKE!', b: 'MAKE!' },
+  labels: { a: 'TAP!', b: 'TAP!' },
   options: [],
-  howto: `<ul><li><b>Make it in order!</b> The steps are shuffled on big cards — tap them in the <b>RIGHT order</b> to make one ${TITLE.toLowerCase()}. The right order is: ${HOWTO_STEPS}.</li><li>Each right step scores <b>${STEP_PTS} points</b>. Finish all the steps to make one item and earn a <b>+${ITEM_BONUS} bonus</b>!</li><li>A wrong tap costs <b>${WRONG_COST} seconds</b>. Make as many items as you can before the timer runs out — reach the goal to win!</li></ul>`,
+  howto: `<ul><li>Each one shows what it needs — look at the bubble above it!</li><li><b>Tap an action</b> at the bottom, then <b>tap the one</b> that needs it. Right care scores <b>+15</b>.</li><li>Tend one 3 times and it is ready — tend it once more to harvest <b>+25</b>!</li><li>Wrong care costs 5 points. Reach the goal before time runs out!</li></ul>`,
   create,
   drawThumb,
 };
