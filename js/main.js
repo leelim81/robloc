@@ -750,10 +750,11 @@ function renderGames() {
   // December, and now it is December, so it is Christmas. Every
   // festival gets its line. Trevor: "di pa valid to Christmas" — it
   // is not yet Christmas, so the line says Christmas is COMING, not
-  // that it is Christmas already.
+  // that it is Christmas already. Trevor: the Christmas line ends on
+  // thirty-one December (end of the month).
   const christmasLine = document.createElement('div');
   christmasLine.className = 'christmas-line';
-  christmasLine.innerHTML = `🎄 Christmas is coming! 🎅<br><span>December is here — the big day is on its way!</span>`;
+  christmasLine.innerHTML = `🎄 Christmas is coming! 🎅<br><span>December is here — the big day is on its way! Ends 31 December.</span>`;
   grid.appendChild(christmasLine);
   const p = state.profile;
   GAMES.forEach((g, i) => {
