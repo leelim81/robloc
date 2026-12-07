@@ -1,8 +1,6 @@
-// TEMPLATE: DIG — tap spots on a grid to find hidden items. Good items
-// score, bad ones score 0. N digs per match. Parameterized:
+// MECHANIC: HIDDEN — Explorer: spot the hidden objects in a busy scene.
 //   explorer Explorer 🧭 🧭 🪨 #7c2d12 #9a3412 10
-//   4 5 6 3 7 Explore new lands <ul><li>Tap a spot to pick it, then tap DIG!</li><li>Find the 🧭 — it scores +20. A rock scores 0.</li><li>10 digs per match. Find enough to reach the goal and win.</li></ul>
-// Based on js/games/archaeologist.js (proven).
+// Rebuilt 2026-12-07 (w5-dig): was DIG template; now a real hidden-object scene.
 import { rrect } from '../art.js';
 import { drawBanner } from '../fx.js';
 
@@ -13,75 +11,101 @@ const DIFF = {
   boost: { target: 3, digs: 9 },
   tough: { target: 7, digs: 10 },
 };
-const GOOD_ICONS = ['🧭', '🧭', '🧭', '🧭', '🧭', '🧭', '🧭'];
+// Win = find D.target hidden objects before the time runs out. D.target is a
+// count here, so the timer is set per difficulty (boost is the friendliest).
+const TIME = { boost: 120, rookie: 90, pro: 75, legend: 60, tough: 45 };
+const DATA = {"bg": ["🧭", "🗺️", "🌴"], "decoys": ["🌴", "🌿", "🍃", "🦜", "🐒", "🌺", "🪨", "💧", "🌴", "🍃", "🦜", "🌿", "🌺", "🪨", "💧"], "targets": [{"e": "🧭", "name": "Compass"}, {"e": "🗺️", "name": "Map"}, {"e": "🎒", "name": "Backpack"}, {"e": "⛏️", "name": "Pickaxe"}, {"e": "🏺", "name": "Old Relic"}, {"e": "🦴", "name": "Bone"}], "rot": 5};
+const SLOTS = [
+  { x: 110, y: 215, s: 56 }, { x: 300, y: 195, s: 48 }, { x: 480, y: 220, s: 60 },
+  { x: 660, y: 200, s: 50 }, { x: 850, y: 215, s: 58 }, { x: 1040, y: 200, s: 48 },
+  { x: 180, y: 335, s: 52 }, { x: 380, y: 345, s: 60 }, { x: 580, y: 330, s: 46 },
+  { x: 780, y: 345, s: 56 }, { x: 980, y: 335, s: 50 }, { x: 1160, y: 340, s: 54 },
+  { x: 130, y: 480, s: 58 }, { x: 330, y: 495, s: 48 }, { x: 520, y: 480, s: 60 },
+  { x: 720, y: 495, s: 52 }, { x: 920, y: 485, s: 56 }, { x: 1120, y: 490, s: 50 },
+  { x: 230, y: 615, s: 54 }, { x: 640, y: 625, s: 58 }, { x: 1050, y: 615, s: 52 },
+];
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
 function create(env) {
   const { input, audio, fx, options } = env;
   const D = options.boost ? DIFF.boost : options.tough ? DIFF.tough : (DIFF[options.difficulty] || DIFF.rookie);
-  const kinds = ['good', 'good', 'good', 'good', 'good', 'good', 'good', 'bad', 'bad', 'bad', 'empty', 'empty'];
-  for (let i = kinds.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [kinds[i], kinds[j]] = [kinds[j], kinds[i]]; }
-  const spots = kinds.map((kind, i) => {
-    const c = i % 4, r = Math.floor(i / 4);
-    return {
-      x: 140 + c * 190, y: 170 + r * 140, w: 170, h: 120,
-      cx: 140 + c * 190 + 85, cy: 170 + r * 140 + 60,
-      kind, icon: kind === 'good' ? GOOD_ICONS[i % GOOD_ICONS.length] : kind === 'bad' ? '🪨' : null,
-      dug: false,
-    };
-  });
-  const S = { phase: 'intro', t: 0, swayT: 0, dig: 0, found: 0, points: 0, sel: -1, dugSpot: -1, msg: null, msgT: 0, reported: false };
+  const PWR = options.power === 'power' ? 1.5 : 1;
+  const FIND_PTS = Math.round(20 * PWR);
+  const diffKey = options.boost ? 'boost' : options.tough ? 'tough' : (options.difficulty || 'rookie');
+  const totalTime = TIME[diffKey] * (options.power === 'speed' ? 1.5 : 1);
+  const S = {
+    phase: 'intro', t: 0, found: 0, points: 0, hits: 0, bestPoints: 0,
+    timeLeft: totalTime, msg: null, msgT: 0, msgColor: '#fff', reported: false,
+    round: 0, checklist: [], objects: [],
+  };
   let hits = [];
   const say = (msg, color = '#fff') => { S.msg = msg; S.msgColor = color; S.msgT = 0; };
-  function dig() {
-    if (S.phase !== 'aim') return;
-    if (S.sel < 0) { say('Tap a spot first!'); return; }
-    if (spots[S.sel].dug) { say('Already dug there!'); return; }
-    S.phase = 'dig'; S.t = 0; S.dugSpot = S.sel; audio.play('whoosh');
+  function newRound() {
+    S.round++;
+    const pool = DATA.targets.map((t, i) => i);
+    for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
+    const pick = pool.slice(0, 3);
+    S.checklist = pick.map(i => ({ ...DATA.targets[i], slot: (DATA.rot + i) % SLOTS.length, found: false }));
+    const used = new Set(S.checklist.map(c => c.slot));
+    const objs = S.checklist.map(c => ({ e: c.e, name: c.name, x: SLOTS[c.slot].x, y: SLOTS[c.slot].y, s: SLOTS[c.slot].s + 6, target: true, ref: c }));
+    let di = 0;
+    for (let s = 0; s < SLOTS.length; s++) {
+      if (used.has(s)) continue;
+      objs.push({ e: DATA.decoys[di % DATA.decoys.length], name: '', x: SLOTS[s].x, y: SLOTS[s].y, s: SLOTS[s].s - 6, target: false, ref: null });
+      di++;
+    }
+    S.objects = objs;
+  }
+  function tapObject(o) {
+    if (S.phase !== 'play' || !o) return;
+    if (o.target && !o.ref.found) {
+      o.ref.found = true;
+      S.found++; S.hits++; S.points += FIND_PTS;
+      if (S.points > S.bestPoints) S.bestPoints = S.points;
+      say(`${o.e} FOUND! +${FIND_PTS}`, '#facc15');
+      audio.play('badge'); fx.confetti(o.x, o.y, 36);
+      if (S.found >= D.target) { endGame(); return; }
+      if (S.checklist.every(c => c.found)) {
+        say('Checklist done! Here is a new list!', '#a3e635');
+        newRound();
+      }
+    } else if (o.target && o.ref.found) {
+      say('Already found that one!', '#cbd5e1');
+    } else {
+      S.timeLeft = Math.max(0, S.timeLeft - 2);
+      say('Not that one! -2s', '#fca5a5');
+      audio.play('tick');
+    }
   }
   function endGame() {
     S.phase = 'end'; S.t = 0;
     const win = S.found >= D.target;
-    say(win ? 'Explorer CHAMP!' : 'GAME OVER', win ? '#fde68a' : '#cbd5e1');
+    say(win ? 'Explorer CHAMP!' : 'TIME UP!', win ? '#fde68a' : '#cbd5e1');
     if (win) { fx.rain(1280, 160); audio.cheer(1.5); }
+    else audio.play('aww');
   }
   function report() {
     const win = S.found >= D.target;
     env.end({
       outcome: win ? 'win' : 'lose',
       scoreline: `${S.found} FOUND · GOAL ${D.target}`,
-      stats: [`Found: <b>${S.found}</b>`, `Points: <b>${S.points}</b>`, `Digs: <b>${D.digs}</b>`],
-      match: { game: 'explorer', difficulty: options.difficulty, won: win, found: S.found, points: S.points },
+      stats: [`Found: <b>${S.found}</b>`, `Points: <b>${S.points}</b>`, `Time left: <b>${Math.ceil(S.timeLeft)}s</b>`],
+      match: { game: 'explorer', difficulty: options.difficulty, won: win, points: S.points, hits: S.hits, bestPoints: S.bestPoints },
     });
   }
   function update(dt) {
-    S.t += dt; S.msgT += dt; S.swayT += dt;
+    S.t += dt; S.msgT += dt;
     input.setTapMode(true);
-    if (S.labelKey !== 'explorer') { S.labelKey = 'explorer'; input.setLabels('DIG', 'DIG'); }
+    if (S.labelKey !== 'explorer') { S.labelKey = 'explorer'; input.setLabels('TAP!', 'TAP!'); }
     for (const t of input.taps) for (let k = hits.length - 1; k >= 0; k--) {
       const h = hits[k];
       if (t.x >= h.x && t.x <= h.x + h.w && t.y >= h.y && t.y <= h.y + h.h) { h.fn(t); break; }
     }
-    if (S.phase === 'intro') { if (S.t > 1.5) { S.phase = 'aim'; S.t = 0; } return; }
+    if (S.phase === 'intro') { if (S.t > 1.5) { S.phase = 'play'; S.t = 0; newRound(); } return; }
     if (S.phase === 'end') { if (!S.reported) { S.reported = true; report(); } return; }
-    if (S.phase === 'aim') {
-      if (input.a.pressed || input.b.pressed) dig();
-    } else if (S.phase === 'dig') {
-      if (S.t > 0.6) {
-        const p = spots[S.dugSpot];
-        p.dug = true;
-        if (p.kind === 'good') { S.found++; S.points += 20; say(`${p.icon} FOUND! +20`, '#facc15'); audio.play('badge'); fx.confetti(p.cx, p.cy, 40); }
-        else if (p.kind === 'bad') { say('Oh no! 🪨', '#fca5a5'); audio.play('aww'); }
-        else { say('Just empty...', '#cbd5e1'); audio.play('tick'); }
-        S.phase = 'reset'; S.t = 0;
-      }
-    } else if (S.phase === 'reset') {
-      if (S.t > 1.0) {
-        S.dig++;
-        S.sel = -1;
-        if (S.dig >= D.digs) endGame();
-        else { S.phase = 'aim'; S.t = 0; }
-      }
-    }
+    if (S.phase !== 'play') return;
+    S.timeLeft -= dt;
+    if (S.timeLeft <= 0) { S.timeLeft = 0; endGame(); }
   }
   function draw(ctx, view) {
     hits = [];
@@ -89,50 +113,64 @@ function create(env) {
     const bg = ctx.createLinearGradient(0, y0, 0, y0 + view.H);
     bg.addColorStop(0, '#7c2d12'); bg.addColorStop(1, '#9a3412');
     ctx.fillStyle = bg; ctx.fillRect(x0, y0, view.W, view.H);
+    // faint background scene shapes
+    ctx.globalAlpha = 0.16; ctx.font = '150px serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(DATA.bg[0], 150, 560); ctx.fillText(DATA.bg[1] || DATA.bg[0], 1130, 560);
+    ctx.fillText(DATA.bg[2] || DATA.bg[0], 640, 660);
+    ctx.globalAlpha = 1;
+    // title
     ctx.fillStyle = '#f8fafc'; ctx.font = "34px 'Lilita One'"; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText('🧭 Explorer 🧭', 640, 70);
-    spots.forEach((p, i) => {
-      ctx.fillStyle = p.dug ? 'rgba(120,53,15,.55)' : '#d97706';
-      rrect(ctx, p.x, p.y, p.w, p.h, 20); ctx.fill();
-      ctx.fillStyle = 'rgba(255,255,255,.25)'; rrect(ctx, p.x, p.y, p.w, 26, 20); ctx.fill();
-      if (p.dug && p.icon) {
-        ctx.font = '64px serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-        ctx.fillText(p.icon, p.cx, p.cy);
-      }
-      if (S.sel === i && !p.dug && S.phase === 'aim') {
-        ctx.strokeStyle = '#facc15'; ctx.lineWidth = 5;
-        rrect(ctx, p.x - 4, p.y - 4, p.w + 8, p.h + 8, 24); ctx.stroke();
-      }
-      if (S.phase === 'aim' && !p.dug) hit(p.x, p.y, p.w, p.h, () => { S.sel = i; audio.play('tick'); });
+    ctx.fillText('🧭 Explorer 🧭', 640, 44);
+    // HUD
+    ctx.fillStyle = 'rgba(15,23,42,.85)'; rrect(ctx, 24, 16, 300, 66, 14); ctx.fill();
+    ctx.textAlign = 'left'; ctx.fillStyle = '#fff'; ctx.font = '900 19px Nunito';
+    ctx.fillText(`Found: ${S.found}  (goal ${D.target})`, 42, 40);
+    ctx.fillText(`Points: ${S.points}   Time: ${Math.ceil(S.timeLeft)}s`, 42, 66);
+    // checklist bar
+    ctx.fillStyle = 'rgba(15,23,42,.85)'; rrect(ctx, 380, 16, 520, 66, 14); ctx.fill();
+    ctx.fillStyle = '#fde68a'; ctx.font = '900 16px Nunito'; ctx.textAlign = 'left';
+    ctx.fillText('FIND:', 396, 50);
+    S.checklist.forEach((c, i) => {
+      const cx = 470 + i * 160;
+      ctx.font = '34px serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.globalAlpha = c.found ? 0.45 : 1;
+      ctx.fillText(c.e, cx, 50);
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = c.found ? '#4ade80' : '#fff'; ctx.font = '900 15px Nunito'; ctx.textAlign = 'left';
+      ctx.fillText(c.found ? '✓ ' + c.name : c.name, cx + 26, 50);
     });
-    const ready = S.phase === 'aim';
-    ctx.fillStyle = ready ? '#16a34a' : '#475569'; rrect(ctx, 990, 260, 240, 120, 26); ctx.fill();
-    ctx.fillStyle = 'rgba(255,255,255,.2)'; rrect(ctx, 990, 260, 240, 60, 26); ctx.fill();
-    ctx.fillStyle = '#fff'; ctx.font = "40px 'Lilita One'"; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('DIG!', 1110, 322);
-    hit(990, 260, 240, 120, () => dig());
-    ctx.fillStyle = '#fff'; ctx.font = '800 16px Nunito'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText(S.sel >= 0 ? 'Spot picked — DIG!' : 'Tap a spot!', 1110, 182);
-    ctx.fillStyle = 'rgba(15,23,42,.85)'; rrect(ctx, 990, 60, 240, 180, 18); ctx.fill();
-    ctx.textAlign = 'left'; ctx.fillStyle = '#fff'; ctx.font = '900 18px Nunito';
-    ctx.fillText(`Dig ${Math.min(S.dig + 1, D.digs)} of ${D.digs}`, 1012, 92);
-    ctx.fillText(`Found: ${S.found}  (goal ${D.target})`, 1012, 122);
-    ctx.fillText(`Points: ${S.points}`, 1012, 152);
-    fx.draw(ctx);
-    if (S.phase === 'aim' && S.dig === 0 && S.t < 5) {
-      ctx.font = '800 17px Nunito'; const text = 'Tap a spot, then tap DIG!';
-      const w = ctx.measureText(text).width + 40;
-      ctx.fillStyle = 'rgba(15,23,42,.8)'; rrect(ctx, 640 - w / 2, 8, w, 34, 12); ctx.fill();
-      ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(text, 640, 25);
+    // scene objects
+    for (const o of S.objects) {
+      ctx.font = `${o.s}px serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(o.e, o.x, o.y);
+      if (o.target && o.ref && o.ref.found) {
+        ctx.strokeStyle = '#4ade80'; ctx.lineWidth = 5;
+        ctx.beginPath(); ctx.arc(o.x, o.y, o.s * 0.62, 0, Math.PI * 2); ctx.stroke();
+      }
+      if (S.phase === 'play') hit(o.x - o.s / 2, o.y - o.s / 2, o.s, o.s, () => tapObject(o));
     }
-    if (S.msg && S.msgT < 1.8 && S.phase !== 'end') drawBanner(ctx, S.msg, 640, 480, S.msgT, { size: 56, color: S.msgColor, glow: '#f59e0b' });
-    if (S.phase === 'end') drawBanner(ctx, S.msg, 640, 480, S.t, { size: 100, sub: `${S.found} found`, color: S.msgColor, glow: '#db2777' });
-    if (S.phase === 'intro') drawBanner(ctx, 'FIND IT!', 640, 480, S.t, { size: 96, color: '#fde68a', glow: '#b45309' });
+    fx.draw(ctx);
+    if (S.phase === 'play' && S.round === 1 && S.t < 5) {
+      ctx.font = '800 17px Nunito'; const text = 'Tap the 3 things on your checklist!';
+      const w = ctx.measureText(text).width + 40;
+      ctx.fillStyle = 'rgba(15,23,42,.8)'; rrect(ctx, 640 - w / 2, 92, w, 34, 12); ctx.fill();
+      ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(text, 640, 109);
+    }
+    if (S.msg && S.msgT < 1.6 && S.phase !== 'end') drawBanner(ctx, S.msg, 640, 330, S.msgT, { size: 52, color: S.msgColor, glow: '#f59e0b' });
+    if (S.phase === 'end') drawBanner(ctx, S.msg, 640, 330, S.t, { size: 88, sub: `${S.found} found`, color: S.msgColor, glow: '#db2777' });
+    if (S.phase === 'intro') drawBanner(ctx, 'FIND IT!', 640, 330, S.t, { size: 96, color: '#fde68a', glow: '#b45309' });
   }
   const hit = (x, y, w, h, fn) => hits.push({ x, y, w, h, fn });
-  if (typeof window !== 'undefined') window.__explorer = { S, dig };
+  if (typeof window !== 'undefined') window['__explorer'] = {
+    S, D,
+    targets: () => S.checklist.map(c => ({ e: c.e, name: c.name, x: SLOTS[c.slot].x, y: SLOTS[c.slot].y, found: c.found })),
+    solveOne: () => { const c = S.checklist.find(cc => !cc.found); if (c) tapObject(S.objects.find(o => o.ref === c)); },
+  };
   audio.setCrowd(0.12);
   return { update, draw };
 }
+
+// ---------- menu thumbnail (module level — never inside create) ----------
 function drawThumb(ctx, w, h, t, view) {
   ctx.save();
   const s = Math.max(w / 1280, h / 720);
@@ -140,19 +178,23 @@ function drawThumb(ctx, w, h, t, view) {
   const bg = ctx.createLinearGradient(0, 0, 0, 720);
   bg.addColorStop(0, '#7c2d12'); bg.addColorStop(1, '#9a3412');
   ctx.fillStyle = bg; ctx.fillRect(0, 0, 1280, 720);
-  ctx.font = '200px serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.fillText('🧭', 640, 360);
+  ctx.font = '150px serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText('🧭', 640, 330);
+  ctx.font = '90px serif';
+  ctx.fillText('🔍', 950, 180);
+  ctx.fillText('⭐', 300, 500);
   ctx.restore();
 }
+
 export default {
   id: 'explorer',
   title: 'Explorer',
   tagline: 'Explore new lands',
   desc: 'Explore new lands',
   music: 'menu',
-  labels: { a: 'DIG', b: 'DIG' },
+  labels: { a: 'TAP!', b: 'TAP!' },
   options: [],
-  howto: `<ul><li>Tap a spot to pick it, then tap DIG!</li><li>Find the 🧭 — it scores +20. A rock scores 0.</li><li>10 digs per match. Find enough to reach the goal and win.</li></ul>`,
+  howto: `<ul><li><b>Look at the busy scene</b> and find the 3 things on your checklist at the top.</li><li><b>Tap a checklist object</b> to find it (+20).</li><li><b>Tap the wrong thing</b> and you lose 2 seconds!</li><li>Find all 3 to get a new checklist. Find enough before time runs out to win!</li></ul>`,
   create,
   drawThumb,
 };
