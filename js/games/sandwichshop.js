@@ -1,12 +1,12 @@
-// TEMPLATE: COLLECT — move and collect falling items. Items drift down;
-// move the catcher with joystick/arrows/tap, or tap COLLECT to grab the
-// nearest one. N items per match. Parameterized:
-//   sandwichshop Sandwich Shop 🥪 ⭐ #422006 #713f12 10
-//   6 7 8 5 9 Make sandwiches <ul><li>Move with arrows / joystick, or tap to move.</li><li>Walk into the ⭐ to collect it, or tap COLLECT! when you are close.</li><li>10 items per match. Collect enough to reach the goal and win.</li></ul>
-// Based on js/games/ant.js (proven).
+// REBUILD (2026-12-07): SERVE — run the shop for real: customers walk in with an order bubble — tap the matching dish on the counter to serve it before they get grumpy!
 import { rrect } from '../art.js';
 import { drawBanner } from '../fx.js';
 
+const GAME_ID = 'sandwichshop';
+const TITLE = 'Sandwich Shop';
+const EMOJI = '🥪';
+const C1 = '#422006';
+const C2 = '#713f12';
 const DIFF = {
   rookie: { target: 6, items: 10 },
   pro: { target: 7, items: 10 },
@@ -16,141 +16,196 @@ const DIFF = {
 };
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
+const DISHES = [['🥪', 'Ham'], ['🧀', 'Cheese'], ['🥚', 'Egg'], ['🥓', 'Bacon'], ['🥬', 'Veggie'], ['🍅', 'Tomato']];
+const FACES = ['🧑', '👩', '👨', '🧒', '👵', '👴'];
+const SERVE_PTS = 20, FAST_BONUS = 5, WRONG_PTS = 5;
+
 function create(env) {
   const { input, audio, fx, options } = env;
   const D = options.boost ? DIFF.boost : options.tough ? DIFF.tough : (DIFF[options.difficulty] || DIFF.rookie);
-  const SPEED = options.power === 'speed' ? 1.6 : 1;
-  const S = { phase: 'intro', t: 0, swayT: 0, collected: 0, points: 0, cx: 640, cy: 560, spawned: 0, spawnT: 0, msg: null, msgT: 0, reported: false };
+  // Superpowers: Speed = customers wait 50% longer; Power = 50% more points.
+  const TOTAL = D.items || D.rounds;
+  const PATIENCE = 8 * (options.power === 'speed' ? 1.5 : 1);
+  const SPAWN_EVERY = options.power === 'speed' ? 3.2 : 2.6;
+  const PWR = options.power === 'power' ? 1.5 : 1;
+  const pts = n => Math.round(n * PWR);
+  const S = {
+    phase: 'intro', t: 0, points: 0, hits: 0, bestPoints: 0,
+    customers: [], spawnT: 0, spawned: 0, served: 0, lost: 0,
+    msg: null, msgT: 0, msgColor: '#fff', reported: false, labelKey: null,
+  };
   let hits = [];
-  let items = [];
   const say = (msg, color = '#fff') => { S.msg = msg; S.msgColor = color; S.msgT = 0; };
-  function spawn() {
-    items.push({ x: 160 + Math.random() * 960, y: 110, vy: 90 + Math.random() * 60, drift: (Math.random() - 0.5) * 60, got: false });
+  const addPts = n => { S.points = Math.max(0, S.points + n); S.hits++; if (S.points > S.bestPoints) S.bestPoints = S.points; };
+
+  function spawnCustomer() {
+    if (S.spawned >= TOTAL) return;
     S.spawned++;
+    S.customers.push({
+      face: FACES[(Math.random() * FACES.length) | 0],
+      want: (Math.random() * DISHES.length) | 0,
+      wait: 0, patience: PATIENCE,
+    });
+    audio.play('tick');
   }
-  function collect() {
-    if (S.phase !== 'aim') return;
-    let best = null, bestD = 1e9;
-    for (const it of items) {
-      if (it.got) continue;
-      const d = Math.hypot(S.cx - it.x, S.cy - it.y);
-      if (d < bestD) { bestD = d; best = it; }
+  function serveDish(i) {
+    if (S.phase !== 'play') return;
+    const ci = S.customers.findIndex(c => c.want === i);
+    if (ci < 0) {
+      addPts(-WRONG_PTS);
+      say(`Nobody ordered ${DISHES[i][1]}! -${WRONG_PTS}`, '#fca5a5'); audio.play('aww');
+      return;
     }
-    if (best && bestD < 110) {
-      best.got = true;
-      S.collected++; S.points += 10;
-      say('GOT IT! +10', '#a3e635'); audio.play('point'); fx.confetti(best.x, best.y, 30);
-    } else {
-      say('Too far! Move closer!', '#fca5a5'); audio.play('tick');
-    }
+    const c = S.customers[ci];
+    S.customers.splice(ci, 1);
+    S.served++;
+    const fast = c.wait < 3;
+    addPts(pts(SERVE_PTS + (fast ? FAST_BONUS : 0)));
+    say(fast ? `FAST SERVE! +${pts(SERVE_PTS + FAST_BONUS)}` : `Served! +${pts(SERVE_PTS)}`, '#a3e635');
+    audio.play('badge'); fx.confetti(640, 300, 24);
+    checkDone();
+  }
+  function dishIndexFor(name) { return DISHES.findIndex(d => d[1] === name || d[0] === name); }
+  function checkDone() {
+    if (S.spawned >= TOTAL && S.customers.length === 0) endGame();
   }
   function endGame() {
     S.phase = 'end'; S.t = 0;
-    const win = S.collected >= D.target;
-    say(win ? 'Sandwich Shop CHAMP!' : 'GAME OVER', win ? '#fde68a' : '#cbd5e1');
-    if (win) { fx.rain(1280, 160); audio.cheer(1.5); }
+    const win = S.served >= D.target;
+    say(win ? 'SHOP CHAMP!' : 'SHOP CLOSED', win ? '#fde68a' : '#cbd5e1');
+    if (win) { fx.rain(1280, 160); audio.cheer(1.5); } else audio.play('aww');
   }
   function report() {
-    const win = S.collected >= D.target;
+    const win = S.served >= D.target;
     env.end({
       outcome: win ? 'win' : 'lose',
-      scoreline: `${S.collected} COLLECTED · GOAL ${D.target}`,
-      stats: [`Collected: <b>${S.collected}</b>`, `Points: <b>${S.points}</b>`, `Items: <b>${D.items}</b>`],
-      match: { game: 'sandwichshop', difficulty: options.difficulty, won: win, collected: S.collected, points: S.points },
+      scoreline: `${S.served} SERVED · GOAL ${D.target}`,
+      stats: [`Points: <b>${S.points}</b>`, `Served: <b>${S.served}</b>`, `Walked away: <b>${S.lost}</b>`, `Best: <b>${S.bestPoints}</b>`],
+      match: { game: GAME_ID, difficulty: options.difficulty, won: win, points: S.points, hits: S.hits, bestPoints: S.bestPoints },
     });
   }
   function update(dt) {
-    S.t += dt; S.msgT += dt; S.swayT += dt;
+    S.t += dt; S.msgT += dt;
     input.setTapMode(true);
-    if (S.labelKey !== 'sandwichshop') { S.labelKey = 'sandwichshop'; input.setLabels('COLLECT!', 'COLLECT!'); }
+    if (S.labelKey !== GAME_ID) { S.labelKey = GAME_ID; input.setLabels('SERVE!', 'SERVE!'); }
     for (const t of input.taps) for (let k = hits.length - 1; k >= 0; k--) {
       const h = hits[k];
       if (t.x >= h.x && t.x <= h.x + h.w && t.y >= h.y && t.y <= h.y + h.h) { h.fn(t); break; }
     }
-    if (S.phase === 'intro') { if (S.t > 1.5) { S.phase = 'aim'; S.t = 0; } return; }
+    if (S.phase === 'intro') { if (S.t > 1.5) { S.phase = 'play'; S.t = 0; spawnCustomer(); } return; }
     if (S.phase === 'end') { if (!S.reported) { S.reported = true; report(); } return; }
-    if (S.phase === 'aim') {
-      if (input.mx) S.cx = clamp(S.cx + input.mx * 420 * SPEED * dt, 120, 1160);
-      if (input.my) S.cy = clamp(S.cy + input.my * 300 * SPEED * dt, 150, 650);
-      if (input.a.pressed || input.b.pressed) collect();
-      S.spawnT += dt;
-      if (S.spawnT > 0.9 && S.spawned < D.items) { S.spawnT = 0; spawn(); }
-      for (const it of items) {
-        it.y += it.vy * dt;
-        it.x += Math.sin(S.swayT * 1.2 + it.y * 0.01) * it.drift * dt;
-        if (!it.got && Math.hypot(S.cx - it.x, S.cy - it.y) < 46) {
-          it.got = true;
-          S.collected++; S.points += 10;
-          say('GOT IT! +10', '#a3e635'); audio.play('point'); fx.confetti(it.x, it.y, 30);
-        }
+    if (S.phase !== 'play') return;
+    S.spawnT += dt;
+    if (S.spawned < TOTAL && S.customers.length < 3 && S.spawnT >= SPAWN_EVERY) { S.spawnT = 0; spawnCustomer(); }
+    for (let i = S.customers.length - 1; i >= 0; i--) {
+      const c = S.customers[i];
+      c.wait += dt;
+      if (c.wait >= c.patience) {
+        S.customers.splice(i, 1); S.lost++;
+        say('A customer walked away!', '#fca5a5'); audio.play('aww');
+        checkDone();
       }
-      items = items.filter(it => !it.got && it.y < 720);
-      if (S.spawned >= D.items && items.length === 0) endGame();
     }
   }
   function draw(ctx, view) {
     hits = [];
     const x0 = -view.ox, y0 = -view.oy;
     const bg = ctx.createLinearGradient(0, y0, 0, y0 + view.H);
-    bg.addColorStop(0, '#422006'); bg.addColorStop(1, '#713f12');
+    bg.addColorStop(0, C1); bg.addColorStop(1, C2);
     ctx.fillStyle = bg; ctx.fillRect(x0, y0, view.W, view.H);
     ctx.fillStyle = '#f8fafc'; ctx.font = "34px 'Lilita One'"; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText('🥪 Sandwich Shop 🥪', 640, 70);
-    for (const it of items) {
-      ctx.font = '52px serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillText('⭐', it.x, it.y);
+    ctx.fillText(`${EMOJI} ${TITLE} ${EMOJI}`, 640, 52);
+    ctx.fillStyle = 'rgba(15,23,42,.85)'; rrect(ctx, 24, 16, 300, 66, 14); ctx.fill();
+    ctx.textAlign = 'left'; ctx.fillStyle = '#fff'; ctx.font = '900 19px Nunito';
+    ctx.fillText(`Score: ${S.points}  (goal ${D.target} served)`, 42, 40);
+    ctx.fillText(`Served: ${S.served}   Left: ${S.lost}`, 42, 66);
+    ctx.fillStyle = 'rgba(15,23,42,.85)'; rrect(ctx, 956, 16, 300, 66, 14); ctx.fill();
+    ctx.fillStyle = '#fff'; ctx.font = '900 19px Nunito';
+    const prog = clamp(S.served / D.target, 0, 1);
+    ctx.fillText(`Customers: ${S.spawned}/${TOTAL}`, 974, 40);
+    ctx.fillStyle = 'rgba(255,255,255,.18)'; rrect(ctx, 974, 58, 264, 10, 5); ctx.fill();
+    ctx.fillStyle = '#4ade80'; rrect(ctx, 974, 58, 264 * prog, 10, 5); ctx.fill();
+    // shop floor + customers
+    ctx.fillStyle = 'rgba(255,255,255,.08)'; rrect(ctx, 120, 110, 1040, 260, 24); ctx.fill();
+    S.customers.forEach((c, i) => {
+      const cx = 340 + i * 300, cy = 250;
+      // order bubble
+      ctx.fillStyle = '#fff'; rrect(ctx, cx - 70, cy - 130, 140, 92, 18); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(cx - 14, cy - 40); ctx.lineTo(cx + 14, cy - 40); ctx.lineTo(cx, cy - 18); ctx.closePath(); ctx.fill();
+      ctx.font = '56px serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(DISHES[c.want][0], cx, cy - 84);
+      // patience bar
+      const pw = 120, left = clamp(1 - c.wait / c.patience, 0, 1);
+      ctx.fillStyle = 'rgba(0,0,0,.35)'; rrect(ctx, cx - pw / 2, cy - 152, pw, 12, 6); ctx.fill();
+      ctx.fillStyle = left > 0.5 ? '#4ade80' : left > 0.25 ? '#facc15' : '#ef4444';
+      rrect(ctx, cx - pw / 2, cy - 152, pw * left, 12, 6); ctx.fill();
+      // the customer
+      const bob = Math.sin(S.t * 3 + i * 2) * 4;
+      ctx.font = '120px serif';
+      ctx.fillText(c.face, cx, cy + 40 + bob);
+    });
+    if (S.customers.length === 0 && S.phase === 'play' && S.spawned < TOTAL) {
+      ctx.fillStyle = 'rgba(255,255,255,.7)'; ctx.font = '900 26px Nunito'; ctx.textAlign = 'center';
+      ctx.fillText('A customer is coming...', 640, 250);
     }
-    ctx.font = '90px serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText('🥪', S.cx, S.cy);
-    const ready = S.phase === 'aim';
-    ctx.fillStyle = ready ? '#16a34a' : '#475569'; rrect(ctx, 990, 260, 240, 120, 26); ctx.fill();
-    ctx.fillStyle = 'rgba(255,255,255,.2)'; rrect(ctx, 990, 260, 240, 60, 26); ctx.fill();
-    ctx.fillStyle = '#fff'; ctx.font = "40px 'Lilita One'"; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('COLLECT!', 1110, 322);
-    hit(990, 260, 240, 120, () => collect());
-    hit(140, 100, 1000, 560, t => { S.cx = clamp(t.x, 120, 1160); S.cy = clamp(t.y, 150, 650); });
-    ctx.fillStyle = 'rgba(15,23,42,.85)'; rrect(ctx, 40, 60, 260, 150, 18); ctx.fill();
-    ctx.textAlign = 'left'; ctx.fillStyle = '#fff'; ctx.font = '900 18px Nunito';
-    ctx.fillText(`Collected: ${S.collected}  (goal ${D.target})`, 62, 92);
-    ctx.fillText(`Points: ${S.points}`, 62, 122);
-    ctx.fillText(`Left: ${D.items - S.spawned + items.length}`, 62, 152);
+    // counter with dishes
+    ctx.fillStyle = '#7c2d12'; rrect(ctx, 100, 400, 1080, 120, 20); ctx.fill();
+    ctx.fillStyle = '#92400e'; rrect(ctx, 100, 400, 1080, 26, 20); ctx.fill();
+    ctx.fillStyle = '#fff'; ctx.font = "900 22px Nunito"; ctx.textAlign = 'center';
+    ctx.fillText('TAP THE DISH THE CUSTOMER WANTS!', 640, 445);
+    DISHES.forEach(([e, name], i) => {
+      const x = 190 + i * 180, y = 560;
+      const wanted = S.customers.some(c => c.want === i);
+      ctx.fillStyle = wanted ? '#facc15' : 'rgba(255,255,255,.15)';
+      rrect(ctx, x - 78, y - 55, 156, 110, 18); ctx.fill();
+      ctx.font = '52px serif'; ctx.fillText(e, x, y - 2);
+      ctx.fillStyle = wanted ? '#7c2d12' : '#fff'; ctx.font = '900 16px Nunito';
+      ctx.fillText(name, x, y + 40);
+      if (S.phase === 'play') hit(x - 78, y - 55, 156, 110, () => serveDish(i));
+    });
     fx.draw(ctx);
-    if (S.phase === 'aim' && S.collected === 0 && S.t < 5) {
-      ctx.font = '800 17px Nunito'; const text = input.touchMode ? 'Tap to move · tap COLLECT!' : 'Use arrows to move · SPACE to collect';
+    if (S.phase === 'play' && S.served === 0 && S.customers.length > 0) {
+      ctx.font = '800 17px Nunito';
+      const text = `They want ${DISHES[S.customers[0].want][0]} ${DISHES[S.customers[0].want][1]} — tap it on the counter!`;
       const w = ctx.measureText(text).width + 40;
-      ctx.fillStyle = 'rgba(15,23,42,.8)'; rrect(ctx, 640 - w / 2, 8, w, 34, 12); ctx.fill();
-      ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(text, 640, 25);
+      ctx.fillStyle = 'rgba(15,23,42,.8)'; rrect(ctx, 640 - w / 2, 100, w, 30, 12); ctx.fill();
+      ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(text, 640, 115);
     }
-    if (S.msg && S.msgT < 1.8 && S.phase !== 'end') drawBanner(ctx, S.msg, 640, 480, S.msgT, { size: 56, color: S.msgColor, glow: '#f59e0b' });
-    if (S.phase === 'end') drawBanner(ctx, S.msg, 640, 480, S.t, { size: 100, sub: `${S.collected} collected`, color: S.msgColor, glow: '#db2777' });
-    if (S.phase === 'intro') drawBanner(ctx, 'COLLECT!', 640, 480, S.t, { size: 96, color: '#fde68a', glow: '#b45309' });
+    if (S.msg && S.msgT < 1.4 && S.phase !== 'end') drawBanner(ctx, S.msg, 640, 330, S.msgT, { size: 52, color: S.msgColor, glow: '#f59e0b' });
+    if (S.phase === 'end') drawBanner(ctx, S.msg, 640, 330, S.t, { size: 88, sub: `${S.served} served · ${S.points} points`, color: S.msgColor, glow: '#db2777' });
+    if (S.phase === 'intro') drawBanner(ctx, `${TITLE}!`, 640, 330, S.t, { size: 96, color: '#fde68a', glow: '#b45309' });
   }
   const hit = (x, y, w, h, fn) => hits.push({ x, y, w, h, fn });
-  if (typeof window !== 'undefined') window.__sandwichshop = { S, collect };
+  if (typeof window !== 'undefined') window['__' + GAME_ID] = { S, D, DISHES, serveDish, dishIndexFor };
   audio.setCrowd(0.12);
   return { update, draw };
 }
+
 function drawThumb(ctx, w, h, t, view) {
   ctx.save();
   const s = Math.max(w / 1280, h / 720);
   if (!view) { ctx.translate((w - 1280 * s) / 2, (h - 720 * s) / 2); ctx.scale(s, s); }
   const bg = ctx.createLinearGradient(0, 0, 0, 720);
-  bg.addColorStop(0, '#422006'); bg.addColorStop(1, '#713f12');
+  bg.addColorStop(0, C1); bg.addColorStop(1, C2);
   ctx.fillStyle = bg; ctx.fillRect(0, 0, 1280, 720);
-  ctx.font = '200px serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.fillText('🥪', 640, 360);
-  ctx.font = '120px serif';
-  ctx.fillText('⭐', 640 + Math.sin(t) * 150, 200);
+  ctx.font = '150px serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText('🥪', 420 + Math.sin(t * 2) * 10, 330);
+  ctx.fillText('🧑', 640, 330);
+  ctx.fillText('🧀', 860 - Math.sin(t * 2) * 10, 330);
+  ctx.font = "64px 'Lilita One'"; ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText(`${EMOJI} ${TITLE}`, 640, 620);
   ctx.restore();
 }
+
 export default {
-  id: 'sandwichshop',
-  title: 'Sandwich Shop',
+  id: GAME_ID,
+  title: TITLE,
   tagline: 'Make sandwiches',
   desc: 'Make sandwiches',
   music: 'menu',
-  labels: { a: 'COLLECT!', b: 'COLLECT!' },
+  labels: { a: 'SERVE!', b: 'SERVE!' },
   options: [],
-  howto: `<ul><li>Move with arrows / joystick, or tap to move.</li><li>Walk into the ⭐ to collect it, or tap COLLECT! when you are close.</li><li>10 items per match. Collect enough to reach the goal and win.</li></ul>`,
+  howto: `<ul><li>Customers walk in with an <b>order bubble</b> — look at the emoji they want!</li><li><b>Tap the matching dish</b> on the counter to serve it (+20). Serve fast (under 3 seconds) for a <b>+5 bonus</b>!</li><li>Wrong dish costs <b>5 points</b>. A customer who waits too long <b>walks away</b> — watch the patience bar!</li><li>Serve enough customers to reach the goal!</li></ul>`,
   create,
   drawThumb,
 };
