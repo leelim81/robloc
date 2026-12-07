@@ -12,7 +12,6 @@ import guessprice from './games/guessprice.js';
 import prizemachine from './games/prizemachine.js';
 import prizemachine2 from './games/prizemachine2.js';
 import maze from './games/maze.js';
-import hunted from './games/hunted.js';
 import cooking from './games/cooking.js';
 import bowling from './games/bowling.js';
 import basketball from './games/basketball.js';
@@ -397,10 +396,7 @@ import cornhole from './games/cornhole.js';
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
 const GAMES = [soccer, pickleball, baseball, guessprice, prizemachine, prizemachine2, maze, cooking, bowling, basketball, archery, darts, fishing, golf, acrobat, actor, alien, ambulance, anatomy, ant, aquarium, archaeologist, astrology, astronaut, racing, treasurehunt, swimming, dance, gardening, baking, skateboard, hideandseek, magic, space, volleyball, tennis, hockey, boxing, karate, yoga, running, cycling, climbing, surfing, skiing, snowboarding, iceskating, diving, sailing, flying, driving, train, building, painting, music, singing, chess, puzzle, memory, dominoes, fencing, badminton, cricket, rugby, lacrosse, tabletennis, pool, horseriding, camping, picnic, zoo, farm, circus, puppetshow, storytelling, science, robot, dinosaur, pirate, knight, ninja, superhero, detective, doctor, vet, teacher, writer, photographer, librarian, postman, mechanic, hairdresser, fashion, jeweller, toymaker, candymaker, icecreammaker, pizzamaker, burgermaker, sushimaker, juicemaker, popcorn, movie, comedian, clown, juggler, strongman, firefighter, lifeguard, parkranger, explorer, geologist, astronomer, biologist, chemist, inventor, engineer, busdriver, taxidriver, snowman, sandcastle, kite, balloon, bubble, snowball, snowcone, lemonade, donutshop, chocolate, cakeshop, bread, noodleshop, sandwichshop, fruitshop, flowershop, petshop, bookshop, guitar, piano, drums, violin, trumpet, flute, harp, karaoke, disco, party, birthday, christmas, christmastree, halloween, easter, newyear, carnival, rollercoaster, merrygoround, bumpercars, hauntedhouse, escaperoom, lasertag, waterfight, trampoline, playground, sandbox, swing, seesaw, tugofwar, hopscotch, hulahoop, yoyo, butterfly, ladybug, bee, spider, snake, frog, turtle, hamster, parrot, owl, eagle, penguin, polarbear, panda, koala, monkey, elephant, giraffe, tiger, zebra, hippo, rhino, crocodile, shark, whale, dolphin, octopus, crab, starfish, jellyfish, coral, shell, mermaid, unicorn, dragon, phoenix, wizard, witch, vampire, zombie, werewolf, skeleton, frankenstein, ufo, moon, sun, cloud, rain, rainbow, lightning, thunder, wind, tornado, volcano, mountain, jungle, river, waterfall, cave, mine, crystal, mirror, clock, calendar, globe, flag, crown, throne, castle, palace, temple, church, shrine, bridge, tunnel, road, trafficlight, stopsign, parking, gasstation, carwash, tire, helmet, gloves, boots, hat, glasses, watch, wallet, backpack, umbrella, sunglasses, scarf, socks, shoes, slippers, sandals, ferry, submarine, cruise, speedboat, kayak, glider, helicopter, tram, metro, monorail, cablecar, funicular, rickshaw, scooter, rollerskates, trapeze, sparkler, lantern, candle, torch, campfire, magnifyingglass, dna, atom, satellite, mars, galaxy, comet, eclipse, aurora, timemachine, portal, dream, nightmare, sleep, pillow, treehouse, igloo, frost, sled, snowmobile, policecar, garbagetruck, foodtruck, weightlifting, rowing, handball, waterpolo, mountaineering, drawing, sculpting, pottery, knitting, sewing, embroidery, origami, calligraphy, graffiti, mural, collage, scrapbook, diary, poetry, songwriting, dj, breakdance, ballet, tapdance, jazz, rock, palmreading, horoscope, zodiac, fengshui, meditation, geocaching, galleon, captain, shipwright, trench, blizzard, geothermal, hotspring, steamroom, spa, massage, manicure, pedicure, makeup, shave, shampoo, toothbrush, floss, pharmacist, nurse, surgeon, paramedic, firstaid, cpr, blooddonation, organdonation, brain, lungs, eyes, ears, nose, mouth, tongue, hand, finger, thumb, knee, heel, calf, thigh, seaplane, bmx, croquet, horseshoes, cornhole, mall];
-// Hunted lives on its own now (Trevor: "delete the one in Robloc, put
-// it in the new Robloc hunted"). It is NOT in the hub. Open it at
-// ?hunted=1 (or hunted.html) — a standalone Hunted with only one game.
-const HUNTED_MODE = new URLSearchParams(location.search).has('hunted');
+// Hunted was deleted (Trevor, 2026-12-07: "Delete hunted").
 const COMING = [,
   ,
   ,
@@ -604,50 +600,11 @@ $('#btn-setup-logout').addEventListener('click', async () => {
 
 // ---------------- hub ----------------
 function enterHub() {
-  // In Hunted mode there is no big hub — just a chooser with ONE game
-  // (Hunted), like the others: you pick your game, but there is only
-  // one game to pick. Tapping its card opens the Hunted pregame.
-  if (HUNTED_MODE) {
-    show('screen-hub');
-    audio.music('menu');
-    renderTopbar(false);
-    renderHuntedChooser();
-    switchView('games');
-    return;
-  }
   show('screen-hub');
   audio.music('menu');
   renderTopbar(false);
   renderGames();
   switchView(state.view);
-}
-
-// Hunted chooser: the hub's games grid with only the Hunted card.
-function renderHuntedChooser() {
-  const grid = $('#games-grid'); grid.innerHTML = '';
-  // Spooky line at the top, then the collect-sweets game below it
-  // (Trevor: "write spooky stuff then put the collect sweets game below").
-  // The line is a button: tap it to go back to the front page (the main
-  // hub) — Trevor: "you press the spooky night again and you return to
-  // the front page". Press once on the hub to come here, press again
-  // here to go back.
-  const spooky = document.createElement('button');
-  spooky.className = 'hunted-spooky';
-  spooky.innerHTML = `👻 SPOOKY NIGHT! 🎃<br><span>Collect sweets from the houses — but don't get caught by the ghost! Shh… when he's looking, FREEZE! When he turns away, RUN!<br>👆 Tap this line to go back to ROBLOC</span>`;
-  spooky.addEventListener('click', () => { location.href = 'index.html'; });
-  grid.appendChild(spooky);
-  const p = state.profile;
-  const g = hunted;
-  const st = gameStats(p, g.id);
-  const card = document.createElement('button');
-  card.className = 'game-card playable';
-  card.innerHTML = `<canvas data-thumb="${g.id}" width="520" height="325"></canvas>
-      <span class="play-badge">PLAY</span>
-      <div class="card-body"><h3 class="card-title">${g.title}</h3><p class="card-sub">${g.tagline}</p>
-      <div class="card-meta"><span class="meta-pill" title="${formatBig(st.played)}">${formatShort(st.played)} played</span><span class="meta-pill best" title="${formatBig(st.wins)}">🏆 ${formatShort(st.wins)} wins</span></div></div>`;
-  card.addEventListener('click', () => openPregame(g));
-  grid.appendChild(card);
-  startThumbs();
 }
 
 let shown = { points: 0n, coins: 0n };
@@ -708,7 +665,7 @@ let gameQuery = '';
 function applyGameFilter() {
   const q = gameQuery.trim().toLowerCase();
   let shown = 0;
-  $$('#games-grid .game-card, #games-grid .hunted-spooky, #games-grid .christmas-line').forEach(el => {
+  $$('#games-grid .game-card, #games-grid .christmas-line').forEach(el => {
     const match = !q || (el.textContent || '').toLowerCase().includes(q);
     el.classList.toggle('hidden', !match);
     if (match) shown++;
@@ -737,17 +694,10 @@ function switchView(v) {
 
 function renderGames() {
   const grid = $('#games-grid'); grid.innerHTML = '';
-  // Hunted lives on its own page (Trevor: Hunted is a separate game, not
-  // in this hub), so put a spooky line at the top that takes you there —
-  // Trevor: "where's the hunted game and put a line on top".
-  const huntedLink = document.createElement('button');
-  huntedLink.className = 'hunted-spooky';
-  huntedLink.innerHTML = `👻 ROBLOC Hunted is here! 🎃<br><span>Tap to play the collect sweets game — don't get caught by the ghost!</span>`;
-  huntedLink.addEventListener('click', () => { location.href = 'hunted.html'; });
-  grid.appendChild(huntedLink);
-  // Christmas line below the Hunted line (Trevor, 2026-12-07): a festive
-  // greeting line, NOT a game — just a line, so it is a div, not a
-  // button. It replaces the Deepavali line: Deepavali is not in
+  // Christmas line at the top of the games grid (Trevor, 2026-12-07):
+  // a festive greeting line, NOT a game — just a line, so it is a div,
+  // not a button. (Hunted was deleted, so the Christmas line is now
+  // the top line.) It replaces the Deepavali line: Deepavali is not in
   // December, and now it is December, so it is Christmas. Every
   // festival gets its line. Trevor: "di pa valid to Christmas" — it
   // is not yet Christmas, so the line says Christmas is COMING, not
@@ -1284,8 +1234,6 @@ host.canvas.addEventListener('pointerdown', e => {
 document.addEventListener('visibilitychange', () => { if (document.hidden && host.inst && !host.ended) host.pause(); });
 
 function openPregame(g) {
-  // In Hunted mode there is no hub to go back to — hide the back button.
-  $('#btn-pregame-back').classList.toggle('hidden', HUNTED_MODE && g.id === 'hunted');
   $('#pregame-title').textContent = g.title;
   $('#pregame-desc').textContent = g.desc;
   $('#pregame-howto').innerHTML = g.howto;
