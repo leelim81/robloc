@@ -213,6 +213,10 @@ button.hunted-spooky:active { transform: scale(.98); }
   box-shadow: 0 8px 30px rgba(220, 38, 38, .35);
 }
 .christmas-line span { display: block; margin-top: 8px; font-family: var(--body); font-size: 17px; color: #fde68a; letter-spacing: 0; }
+/* The Christmas line as a button on the main hub — tapping it opens the
+   Christmas page with only one game (Christmas Tree). */
+button.christmas-line { cursor: pointer; width: 100%; }
+button.christmas-line:active { transform: scale(.98); }
 .game-card {
   position: relative; border-radius: var(--radius); overflow: hidden; text-align: left;
   background: var(--panel-solid); border: 1px solid var(--line); box-shadow: var(--shadow);

@@ -397,6 +397,10 @@ const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
 const GAMES = [soccer, pickleball, baseball, guessprice, prizemachine, prizemachine2, maze, cooking, bowling, basketball, archery, darts, fishing, golf, acrobat, actor, alien, ambulance, anatomy, ant, aquarium, archaeologist, astrology, astronaut, racing, treasurehunt, swimming, dance, gardening, baking, skateboard, hideandseek, magic, space, volleyball, tennis, hockey, boxing, karate, yoga, running, cycling, climbing, surfing, skiing, snowboarding, iceskating, diving, sailing, flying, driving, train, building, painting, music, singing, chess, puzzle, memory, dominoes, fencing, badminton, cricket, rugby, lacrosse, tabletennis, pool, horseriding, camping, picnic, zoo, farm, circus, puppetshow, storytelling, science, robot, dinosaur, pirate, knight, ninja, superhero, detective, doctor, vet, teacher, writer, photographer, librarian, postman, mechanic, hairdresser, fashion, jeweller, toymaker, candymaker, icecreammaker, pizzamaker, burgermaker, sushimaker, juicemaker, popcorn, movie, comedian, clown, juggler, strongman, firefighter, lifeguard, parkranger, explorer, geologist, astronomer, biologist, chemist, inventor, engineer, busdriver, taxidriver, snowman, sandcastle, kite, balloon, bubble, snowball, snowcone, lemonade, donutshop, chocolate, cakeshop, bread, noodleshop, sandwichshop, fruitshop, flowershop, petshop, bookshop, guitar, piano, drums, violin, trumpet, flute, harp, karaoke, disco, party, birthday, christmas, christmastree, halloween, easter, newyear, carnival, rollercoaster, merrygoround, bumpercars, hauntedhouse, escaperoom, lasertag, waterfight, trampoline, playground, sandbox, swing, seesaw, tugofwar, hopscotch, hulahoop, yoyo, butterfly, ladybug, bee, spider, snake, frog, turtle, hamster, parrot, owl, eagle, penguin, polarbear, panda, koala, monkey, elephant, giraffe, tiger, zebra, hippo, rhino, crocodile, shark, whale, dolphin, octopus, crab, starfish, jellyfish, coral, shell, mermaid, unicorn, dragon, phoenix, wizard, witch, vampire, zombie, werewolf, skeleton, frankenstein, ufo, moon, sun, cloud, rain, rainbow, lightning, thunder, wind, tornado, volcano, mountain, jungle, river, waterfall, cave, mine, crystal, mirror, clock, calendar, globe, flag, crown, throne, castle, palace, temple, church, shrine, bridge, tunnel, road, trafficlight, stopsign, parking, gasstation, carwash, tire, helmet, gloves, boots, hat, glasses, watch, wallet, backpack, umbrella, sunglasses, scarf, socks, shoes, slippers, sandals, ferry, submarine, cruise, speedboat, kayak, glider, helicopter, tram, metro, monorail, cablecar, funicular, rickshaw, scooter, rollerskates, trapeze, sparkler, lantern, candle, torch, campfire, magnifyingglass, dna, atom, satellite, mars, galaxy, comet, eclipse, aurora, timemachine, portal, dream, nightmare, sleep, pillow, treehouse, igloo, frost, sled, snowmobile, policecar, garbagetruck, foodtruck, weightlifting, rowing, handball, waterpolo, mountaineering, drawing, sculpting, pottery, knitting, sewing, embroidery, origami, calligraphy, graffiti, mural, collage, scrapbook, diary, poetry, songwriting, dj, breakdance, ballet, tapdance, jazz, rock, palmreading, horoscope, zodiac, fengshui, meditation, geocaching, galleon, captain, shipwright, trench, blizzard, geothermal, hotspring, steamroom, spa, massage, manicure, pedicure, makeup, shave, shampoo, toothbrush, floss, pharmacist, nurse, surgeon, paramedic, firstaid, cpr, blooddonation, organdonation, brain, lungs, eyes, ears, nose, mouth, tongue, hand, finger, thumb, knee, heel, calf, thigh, seaplane, bmx, croquet, horseshoes, cornhole, mall];
 // Hunted was deleted (Trevor, 2026-12-07: "Delete hunted").
+// Christmas mode (Trevor, 2026-12-07): "When I on the Merry Christmas
+// I should be seeing one game" — tapping the Christmas line opens a
+// standalone Christmas page with only ONE game (Christmas Tree).
+const CHRISTMAS_MODE = new URLSearchParams(location.search).has('christmas');
 const COMING = [,
   ,
   ,
@@ -600,11 +604,47 @@ $('#btn-setup-logout').addEventListener('click', async () => {
 
 // ---------------- hub ----------------
 function enterHub() {
+  // In Christmas mode there is no big hub — just a chooser with ONE game
+  // (Christmas Tree), like Hunted used to be. Tapping its card opens
+  // the Christmas Tree pregame.
+  if (CHRISTMAS_MODE) {
+    show('screen-hub');
+    audio.music('menu');
+    renderTopbar(false);
+    renderChristmasChooser();
+    switchView('games');
+    return;
+  }
   show('screen-hub');
   audio.music('menu');
   renderTopbar(false);
   renderGames();
   switchView(state.view);
+}
+
+// Christmas chooser: the hub's games grid with only the Christmas Tree card.
+function renderChristmasChooser() {
+  const grid = $('#games-grid'); grid.innerHTML = '';
+  // Christmas line at the top, then the Christmas Tree game below it.
+  // The line is a button: tap it to go back to the front page (the main
+  // hub) — press once on the hub to come here, press again here to go back.
+  const line = document.createElement('button');
+  line.className = 'christmas-line';
+  line.innerHTML = `🎄 Merry Christmas! 🎅<br><span>December is here — the big day is on its way! Ends 31 December.<br>👆 Tap this line to go back to ROBLOC</span>`;
+  line.addEventListener('click', () => { location.href = 'index.html'; });
+  grid.appendChild(line);
+  const p = state.profile;
+  const g = christmastree;
+  const st = gameStats(p, g.id);
+  const card = document.createElement('button');
+  card.className = 'game-card playable';
+  card.innerHTML = `<canvas data-thumb="${g.id}" width="520" height="325"></canvas>
+      <span class="play-badge">PLAY</span>
+      <div class="card-body"><h3 class="card-title">${g.title}</h3><p class="card-sub">${g.tagline}</p>
+      <div class="card-meta"><span class="meta-pill" title="${formatBig(st.played)}">${formatShort(st.played)} played</span><span class="meta-pill best" title="${formatBig(st.wins)}">🏆 ${formatShort(st.wins)} wins</span></div></div>`;
+  card.addEventListener('click', () => openPregame(g));
+  grid.appendChild(card);
+  startThumbs();
 }
 
 let shown = { points: 0n, coins: 0n };
@@ -695,17 +735,13 @@ function switchView(v) {
 function renderGames() {
   const grid = $('#games-grid'); grid.innerHTML = '';
   // Christmas line at the top of the games grid (Trevor, 2026-12-07):
-  // a festive greeting line, NOT a game — just a line, so it is a div,
-  // not a button. (Hunted was deleted, so the Christmas line is now
-  // the top line.) It replaces the Deepavali line: Deepavali is not in
-  // December, and now it is December, so it is Christmas. Every
-  // festival gets its line. Trevor: "di pa valid to Christmas" — it
-  // is not yet Christmas, so the line says Christmas is COMING, not
-  // that it is Christmas already. Trevor: the Christmas line ends on
-  // thirty-one December (end of the month).
-  const christmasLine = document.createElement('div');
+  // a festive greeting line. Tapping it opens the Christmas page with
+  // only ONE game (Christmas Tree) — Trevor: "When I on the Merry
+  // Christmas I should be seeing one game". It is a button, not a div.
+  const christmasLine = document.createElement('button');
   christmasLine.className = 'christmas-line';
   christmasLine.innerHTML = `🎄 Christmas is coming! 🎅<br><span>December is here — the big day is on its way! Ends 31 December.</span>`;
+  christmasLine.addEventListener('click', () => { location.href = 'christmas.html'; });
   grid.appendChild(christmasLine);
   const p = state.profile;
   GAMES.forEach((g, i) => {
@@ -1234,6 +1270,8 @@ host.canvas.addEventListener('pointerdown', e => {
 document.addEventListener('visibilitychange', () => { if (document.hidden && host.inst && !host.ended) host.pause(); });
 
 function openPregame(g) {
+  // In Christmas mode there is no hub to go back to — hide the back button.
+  $('#btn-pregame-back').classList.toggle('hidden', CHRISTMAS_MODE && g.id === 'christmastree');
   $('#pregame-title').textContent = g.title;
   $('#pregame-desc').textContent = g.desc;
   $('#pregame-howto').innerHTML = g.howto;
