@@ -202,6 +202,15 @@ button { font: inherit; color: inherit; cursor: pointer; border: 0; background: 
 /* The same spooky line as a button on the main hub — tapping it opens Hunted. */
 button.hunted-spooky { cursor: pointer; width: 100%; }
 button.hunted-spooky:active { transform: scale(.98); }
+/* Deepavali line below the Hunted line (Trevor, 2026-12-07): a festive
+   greeting line, NOT a game — just a line, so it is a div, not a button. */
+.deepavali-line {
+  grid-column: 1 / -1; text-align: center; padding: 18px 16px; border-radius: 18px;
+  background: linear-gradient(135deg, #7c2d12, #b45309, #92400e); border: 2px solid #fbbf24;
+  color: #fef3c7; font-family: var(--display); font-size: 30px; letter-spacing: 1px;
+  box-shadow: 0 8px 30px rgba(245, 158, 11, .35);
+}
+.deepavali-line span { display: block; margin-top: 8px; font-family: var(--body); font-size: 17px; color: #fde68a; letter-spacing: 0; }
 .game-card {
   position: relative; border-radius: var(--radius); overflow: hidden; text-align: left;
   background: var(--panel-solid); border: 1px solid var(--line); box-shadow: var(--shadow);

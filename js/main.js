@@ -707,7 +707,7 @@ let gameQuery = '';
 function applyGameFilter() {
   const q = gameQuery.trim().toLowerCase();
   let shown = 0;
-  $$('#games-grid .game-card, #games-grid .hunted-spooky').forEach(el => {
+  $$('#games-grid .game-card, #games-grid .hunted-spooky, #games-grid .deepavali-line').forEach(el => {
     const match = !q || (el.textContent || '').toLowerCase().includes(q);
     el.classList.toggle('hidden', !match);
     if (match) shown++;
@@ -744,6 +744,12 @@ function renderGames() {
   huntedLink.innerHTML = `👻 ROBLOC Hunted is here! 🎃<br><span>Tap to play the collect sweets game — don't get caught by the ghost!</span>`;
   huntedLink.addEventListener('click', () => { location.href = 'hunted.html'; });
   grid.appendChild(huntedLink);
+  // Deepavali line below the Hunted line (Trevor, 2026-12-07): a festive
+  // greeting line, NOT a game — just a line, so it is a div, not a button.
+  const deepavaliLine = document.createElement('div');
+  deepavaliLine.className = 'deepavali-line';
+  deepavaliLine.innerHTML = `🪔 Happy Deepavali! ✨<br><span>Festival of Lights — may your day shine bright!</span>`;
+  grid.appendChild(deepavaliLine);
   const p = state.profile;
   GAMES.forEach((g, i) => {
     const card = document.createElement('button');
