@@ -1,8 +1,6 @@
-// TEMPLATE: MATCH — find the matching emoji. A target emoji is shown,
-// 4 big emoji buttons appear (one matches). Tap the match. N rounds.
-// Parameterized: doctor Doctor 🩺 #7f1d1d #991b1b 8
-// 5 6 7 4 7 Be a doctor and help people <ul><li>Find the 🩺! Tap the matching emoji from the 4 big buttons.</li><li>8 rounds. Get enough right to reach the goal and win.</li></ul>
-// Based on js/games/actor.js (proven).
+// REBUILD: CARE — Doctor plays like the real thing.
+// Doctor 🩺 #7f1d1d #991b1b
+// Keep id/title/desc/colours/DIFF exactly as before; only the play is new.
 import { rrect } from '../art.js';
 import { drawBanner } from '../fx.js';
 
@@ -13,70 +11,83 @@ const DIFF = {
   boost: { target: 4, rounds: 7 },
   tough: { target: 7, rounds: 8 },
 };
-// The 4 choices per round: the game's emoji + 3 distractors.
-const CHOICES = ['🩺', '🏀', '🌙', '🌻'];
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+const TOOLS = [["🩹", "Bandage", "cut"], ["🧴", "Cream", "rash"], ["🧊", "Ice", "bruise"], ["🧼", "Soap", "dirt"]];
+const SPOT_EMOJI = {"cut": "✂️", "rash": "🦠", "bruise": "🔵", "dirt": "💩"};
 
 function create(env) {
   const { input, audio, fx, options } = env;
   const D = options.boost ? DIFF.boost : options.tough ? DIFF.tough : (DIFF[options.difficulty] || DIFF.rookie);
-  const S = { phase: 'intro', t: 0, swayT: 0, round: 0, correct: 0, streak: 0, bestStreak: 0, points: 0, target: 0, picked: -1, msg: null, msgT: 0, reported: false };
+  const PWR = options.power === 'power' ? 1.5 : 1;
+  const MAX_WRONG = options.power === 'speed' ? 5 : 3;
+  const GOAL = D.target * 15;
+  const SPOT_POS = [[430, 300], [640, 250], [850, 300], [500, 430], [780, 430]];
+  const S = {
+    phase: 'intro', t: 0, round: 0, spots: [], tool: -1,
+    wrongs: 0, cleared: 0, points: 0, hits: 0, bestPoints: 0,
+    msg: null, msgT: 0, msgColor: '#fff', reported: false, labelKey: null,
+  };
   let hits = [];
-  let order = [0, 1, 2, 3];
   const say = (msg, color = '#fff') => { S.msg = msg; S.msgColor = color; S.msgT = 0; };
-  function nextRound() {
-    S.target = Math.floor(Math.random() * 4);
-    order = [0, 1, 2, 3];
-    for (let i = order.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; }
-    // Ensure the target emoji is among the 4 shown (it always is — CHOICES[0] is the target).
-    S.picked = -1; S.phase = 'aim'; S.t = 0;
+  function newRound() {
+    S.round++;
+    if (S.round > D.rounds) { endGame(); return; }
+    const types = TOOLS.map(t => t[2]);
+    S.spots = SPOT_POS.map(([x, y], i) => ({ x, y, type: types[(Math.random() * types.length) | 0], done: false }));
+    S.tool = -1; S.wrongs = 0;
+    say(`Round ${S.round} — pick the right tool, then tap the spot!`, '#fff');
   }
-  function pick(i) {
-    if (S.phase !== 'aim') return;
-    S.picked = i; S.phase = 'shoot'; S.t = 0;
-    if (order[i] === 0) {
-      S.correct++; S.streak++; S.points += 10;
-      if (S.streak > S.bestStreak) S.bestStreak = S.streak;
-      say(S.streak >= 3 ? `CORRECT! ${S.streak} IN A ROW! +10` : 'CORRECT! +10', '#a3e635');
-      audio.play('point'); audio.play('badge'); fx.confetti(640, 380, 40);
-    } else {
-      S.streak = 0;
-      say(`WRONG! It was ${CHOICES[0]}!`, '#fca5a5');
-      audio.play('aww');
+  function treat(tool, spot) {
+    if (S.phase !== 'play') return false;
+    const sp = S.spots[spot];
+    if (!sp || sp.done) return false;
+    if (TOOLS[tool][2] === sp.type) {
+      sp.done = true; S.cleared++; S.hits++;
+      const pts = Math.round(15 * PWR);
+      S.points += pts;
+      if (S.points > S.bestPoints) S.bestPoints = S.points;
+      say(`All better! +${pts} ${TOOLS[tool][0]}`, '#a3e635');
+      audio.play('badge'); fx.confetti(sp.x, sp.y, 24);
+      if (S.points >= GOAL) { endGame(); return true; }
+      if (S.spots.every(s => s.done)) newRound();
+      return true;
     }
+    S.wrongs++;
+    say(`Wrong tool! That spot needs ${TOOLS.find(t => t[2] === sp.type)[0]}.`, '#fca5a5');
+    audio.play('aww');
+    if (S.wrongs >= MAX_WRONG) {
+      say('Too many wrong tools — next one!', '#fca5a5');
+      newRound();
+    }
+    return false;
   }
   function endGame() {
+    if (S.phase === 'end') return;
     S.phase = 'end'; S.t = 0;
-    const win = S.correct >= D.target;
+    const win = S.points >= GOAL;
     say(win ? 'Doctor CHAMP!' : 'GAME OVER', win ? '#fde68a' : '#cbd5e1');
-    if (win) { fx.rain(1280, 160); audio.cheer(1.5); }
+    if (win) { fx.rain(1280, 160); audio.cheer(1.5); } else audio.play('aww');
   }
   function report() {
-    const win = S.correct >= D.target;
+    const win = S.points >= GOAL;
     env.end({
       outcome: win ? 'win' : 'lose',
-      scoreline: `${S.correct} CORRECT · GOAL ${D.target}`,
-      stats: [`Correct: <b>${S.correct}</b>`, `Best streak: <b>${S.bestStreak}</b>`, `Rounds: <b>${D.rounds}</b>`],
-      match: { game: 'doctor', difficulty: options.difficulty, won: win, correct: S.correct, bestStreak: S.bestStreak, points: S.points },
+      scoreline: `${S.points} POINTS · GOAL ${GOAL}`,
+      stats: [`Points: <b>${S.points}</b>`, `Spots fixed: <b>${S.cleared}</b>`, `Rounds: <b>${S.round}</b>`],
+      match: { game: 'doctor', difficulty: options.difficulty, won: win, points: S.points, hits: S.hits, bestPoints: S.bestPoints },
     });
   }
   function update(dt) {
-    S.t += dt; S.msgT += dt; S.swayT += dt;
+    S.t += dt; S.msgT += dt;
     input.setTapMode(true);
-    if (S.labelKey !== 'doctor') { S.labelKey = 'doctor'; input.setLabels('PICK', 'PICK'); }
+    if (S.labelKey !== 'doctor') { S.labelKey = 'doctor'; input.setLabels('FIX', 'FIX'); }
     for (const t of input.taps) for (let k = hits.length - 1; k >= 0; k--) {
       const h = hits[k];
       if (t.x >= h.x && t.x <= h.x + h.w && t.y >= h.y && t.y <= h.y + h.h) { h.fn(t); break; }
     }
-    if (S.phase === 'intro') { if (S.t > 1.5) { nextRound(); } return; }
+    if (S.phase === 'intro') { if (S.t > 1.2) { S.phase = 'play'; S.t = 0; newRound(); } return; }
     if (S.phase === 'end') { if (!S.reported) { S.reported = true; report(); } return; }
-    if (S.phase === 'shoot') {
-      if (S.t > 1.0) {
-        S.round++;
-        if (S.round >= D.rounds) endGame();
-        else nextRound();
-      }
-    }
   }
   function draw(ctx, view) {
     hits = [];
@@ -85,42 +96,68 @@ function create(env) {
     bg.addColorStop(0, '#7f1d1d'); bg.addColorStop(1, '#991b1b');
     ctx.fillStyle = bg; ctx.fillRect(x0, y0, view.W, view.H);
     ctx.fillStyle = '#f8fafc'; ctx.font = "34px 'Lilita One'"; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText('🩺 Doctor 🩺', 640, 70);
-    // The target to find.
-    ctx.font = '120px serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText('Find the ' + CHOICES[0] + '!', 640, 200);
-    // 4 big choice buttons.
+    ctx.fillText('🩺 Doctor 🩺', 640, 52);
+    ctx.fillStyle = 'rgba(15,23,42,.85)'; rrect(ctx, 24, 16, 340, 66, 14); ctx.fill();
+    ctx.textAlign = 'left'; ctx.fillStyle = '#fff'; ctx.font = '900 19px Nunito';
+    ctx.fillText(`Points: ${S.points}  (goal ${GOAL})`, 42, 40);
+    ctx.fillText(`Round ${Math.min(S.round, D.rounds)} of ${D.rounds} · Wrong: ${S.wrongs}/${MAX_WRONG}`, 42, 66);
+    ctx.fillStyle = 'rgba(15,23,42,.85)'; rrect(ctx, 916, 16, 340, 66, 14); ctx.fill();
+    ctx.fillStyle = '#fff'; ctx.font = '900 19px Nunito';
+    ctx.fillText(`Fixed: ${S.cleared}`, 934, 40);
+    ctx.fillText('Right tool + right spot = +15!', 934, 66);
+    // tool bar
+    ctx.fillStyle = 'rgba(15,23,42,.5)'; rrect(ctx, 240, 100, 800, 110, 20); ctx.fill();
+    ctx.fillStyle = '#fff'; ctx.font = '900 20px Nunito'; ctx.textAlign = 'center';
+    ctx.fillText('PICK A TOOL:', 330, 155);
     for (let i = 0; i < 4; i++) {
-      const x = 140 + i * 260, y = 330, w = 220, h = 200;
-      const isTarget = order[i] === 0;
-      const picked = S.picked === i;
-      ctx.fillStyle = picked ? (isTarget ? '#16a34a' : '#dc2626') : 'rgba(255,255,255,.92)';
-      rrect(ctx, x, y, w, h, 24); ctx.fill();
-      ctx.font = '110px serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillText(CHOICES[order[i]], x + w / 2, y + h / 2 + 10);
-      if (S.phase === 'aim') hit(x, y, w, h, () => pick(i));
+      const x = 430 + i * 140, y = 112;
+      ctx.fillStyle = S.tool === i ? '#facc15' : '#fff';
+      rrect(ctx, x, y, 120, 86, 16); ctx.fill();
+      ctx.strokeStyle = S.tool === i ? '#eab308' : '#e2e8f0'; ctx.lineWidth = 3;
+      rrect(ctx, x + 2, y + 2, 116, 82, 14); ctx.stroke();
+      ctx.font = '44px serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(TOOLS[i][0], x + 60, y + 34);
+      ctx.fillStyle = '#0f172a'; ctx.font = '900 15px Nunito';
+      ctx.fillText(TOOLS[i][1], x + 60, y + 72);
+      if (S.phase === 'play') hit(x, y, 120, 86, () => { S.tool = i; audio.play('tick'); say(`Picked ${TOOLS[i][1]} — now tap a spot!`, '#fff'); });
     }
-    ctx.fillStyle = 'rgba(15,23,42,.85)'; rrect(ctx, 40, 60, 260, 150, 18); ctx.fill();
-    ctx.textAlign = 'left'; ctx.fillStyle = '#fff'; ctx.font = '900 18px Nunito';
-    ctx.fillText(`Round ${Math.min(S.round + 1, D.rounds)} of ${D.rounds}`, 62, 92);
-    ctx.fillText(`Correct: ${S.correct}  (goal ${D.target})`, 62, 122);
-    ctx.fillText(`Best streak: ${S.bestStreak}`, 62, 152);
+    // patient / car / pet
+    ctx.font = '190px serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('🤒', 640, 380);
+    for (let i = 0; i < S.spots.length; i++) {
+      const sp = S.spots[i];
+      if (sp.done) {
+        ctx.fillStyle = 'rgba(34,197,94,.85)';
+        ctx.beginPath(); ctx.arc(sp.x, sp.y, 34, 0, Math.PI * 2); ctx.fill();
+        ctx.fillStyle = '#fff'; ctx.font = '900 30px Nunito'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText('✓', sp.x, sp.y + 1);
+        continue;
+      }
+      const spotEmoji = (SPOT_EMOJI[sp.type] || '❗');
+      ctx.fillStyle = 'rgba(239,68,68,.9)';
+      ctx.beginPath(); ctx.arc(sp.x, sp.y, 40, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#fff'; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.arc(sp.x, sp.y, 40, 0, Math.PI * 2); ctx.stroke();
+      ctx.font = '40px serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(spotEmoji, sp.x, sp.y + 2);
+      if (S.phase === 'play' && S.tool >= 0) hit(sp.x - 48, sp.y - 48, 96, 96, () => treat(S.tool, i));
+    }
+    ctx.fillStyle = '#fff'; ctx.font = '900 20px Nunito'; ctx.textAlign = 'center';
+    ctx.fillText(S.tool >= 0 ? `Holding ${TOOLS[S.tool][1]} — tap a red sore spot!` : 'Tap a tool first, then tap a red spot!', 640, 600);
+    ctx.fillStyle = 'rgba(15,23,42,.6)'; rrect(ctx, 380, 620, 520, 44, 12); ctx.fill();
+    ctx.fillStyle = '#fff'; ctx.font = '900 17px Nunito';
+    ctx.fillText(TOOLS.map(t => `${t[0]} = ${t[2]}`).join('   '), 640, 642);
     fx.draw(ctx);
-    if (S.phase === 'aim' && S.round === 0 && S.t < 5) {
-      ctx.font = '800 17px Nunito'; const text = 'Tap the ' + CHOICES[0] + '!';
-      const w = ctx.measureText(text).width + 40;
-      ctx.fillStyle = 'rgba(15,23,42,.8)'; rrect(ctx, 640 - w / 2, 8, w, 34, 12); ctx.fill();
-      ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(text, 640, 25);
-    }
-    if (S.msg && S.msgT < 1.8 && S.phase !== 'end') drawBanner(ctx, S.msg, 640, 480, S.msgT, { size: 56, color: S.msgColor, glow: '#f59e0b' });
-    if (S.phase === 'end') drawBanner(ctx, S.msg, 640, 480, S.t, { size: 100, sub: `${S.correct} correct`, color: S.msgColor, glow: '#db2777' });
-    if (S.phase === 'intro') drawBanner(ctx, 'FIND IT!', 640, 480, S.t, { size: 96, color: '#fde68a', glow: '#b45309' });
+    if (S.msg && S.msgT < 1.4 && S.phase !== 'end') drawBanner(ctx, S.msg, 640, 330, S.msgT, { size: 48, color: S.msgColor, glow: '#991b1b' });
+    if (S.phase === 'end') drawBanner(ctx, S.msg, 640, 330, S.t, { size: 88, sub: `${S.points} points · ${S.cleared} spots fixed`, color: S.msgColor, glow: '#991b1b' });
+    if (S.phase === 'intro') drawBanner(ctx, 'Doctor!', 640, 330, S.t, { size: 96, color: '#fde68a', glow: '#991b1b' });
   }
   const hit = (x, y, w, h, fn) => hits.push({ x, y, w, h, fn });
-  if (typeof window !== 'undefined') window.__doctor = { S, pick, correctIndex: () => order.indexOf(0) };
+  if (typeof window !== 'undefined') window['__doctor'] = { S, D, GOAL, TOOLS, treat, spots: () => S.spots, toolFor: (type) => TOOLS.findIndex(t => t[2] === type) };
   audio.setCrowd(0.12);
   return { update, draw };
 }
+// ---------- menu thumbnail (module level — never inside create) ----------
 function drawThumb(ctx, w, h, t, view) {
   ctx.save();
   const s = Math.max(w / 1280, h / 720);
@@ -128,19 +165,32 @@ function drawThumb(ctx, w, h, t, view) {
   const bg = ctx.createLinearGradient(0, 0, 0, 720);
   bg.addColorStop(0, '#7f1d1d'); bg.addColorStop(1, '#991b1b');
   ctx.fillStyle = bg; ctx.fillRect(0, 0, 1280, 720);
-  ctx.font = '200px serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.fillText('🩺', 640, 360);
+  ctx.font = '190px serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText('🤒', 640, 380);
+  ctx.fillStyle = 'rgba(239,68,68,.9)';
+  ctx.beginPath(); ctx.arc(430, 300, 40, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(850, 300, 40, 0, Math.PI * 2); ctx.fill();
+  ctx.font = '40px serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText('❗', 430, 302);
+  ctx.fillText('❗', 850, 302);
+  ctx.fillStyle = '#fff'; rrect(ctx, 430, 560, 120, 86, 16); ctx.fill();
+  ctx.font = '44px serif'; ctx.fillText('🩹', 490, 596);
+  ctx.fillStyle = '#fff'; rrect(ctx, 570, 560, 120, 86, 16); ctx.fill();
+  ctx.fillText('🧴', 630, 596);
+  ctx.fillStyle = '#fff'; rrect(ctx, 710, 560, 120, 86, 16); ctx.fill();
+  ctx.fillText('🧊', 770, 596);
   ctx.restore();
 }
+
 export default {
   id: 'doctor',
   title: 'Doctor',
   tagline: 'Be a doctor and help people',
   desc: 'Be a doctor and help people',
   music: 'menu',
-  labels: { a: 'PICK', b: 'PICK' },
+  labels: { a: 'FIX', b: 'FIX' },
   options: [],
-  howto: `<ul><li>Find the 🩺! Tap the matching emoji from the 4 big buttons.</li><li>8 rounds. Get enough right to reach the goal and win.</li></ul>`,
+  howto: `<ul><li><b>Be the doctor!</b> Look at the red spots — each one needs the right tool.</li><li><b>Tap a tool</b> at the top, then <b>tap the spot it fixes</b>. Right tool = +15 points!</li><li>Wrong tool 3 times and the round is gone. Fix enough spots to reach the goal!</li></ul>`,
   create,
   drawThumb,
 };
