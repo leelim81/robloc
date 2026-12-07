@@ -1,9 +1,6 @@
-// TEMPLATE: COLLECT — move and collect falling items. Items drift down;
-// move the catcher with joystick/arrows/tap, or tap COLLECT to grab the
-// nearest one. N items per match. Parameterized:
-//   snowman Snowman ⛄ ⭐ #134e4a #0f766e 10
-//   6 7 8 5 9 Build a snowman <ul><li>Move with arrows / joystick, or tap to move.</li><li>Walk into the ⭐ to collect it, or tap COLLECT! when you are close.</li><li>10 items per match. Collect enough to reach the goal and win.</li></ul>
-// Based on js/games/ant.js (proven).
+// REBUILT 2026-12-07 (w4-nature): STACK — plays like the real activity.
+//   snowman Snowman ⛄ ❄️ #134e4a #0f766e 10
+//   Build a snowman
 import { rrect } from '../art.js';
 import { drawBanner } from '../fx.js';
 
@@ -16,77 +13,86 @@ const DIFF = {
 };
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
+
 function create(env) {
   const { input, audio, fx, options } = env;
   const D = options.boost ? DIFF.boost : options.tough ? DIFF.tough : (DIFF[options.difficulty] || DIFF.rookie);
-  const SPEED = options.power === 'speed' ? 1.6 : 1;
-  const S = { phase: 'intro', t: 0, swayT: 0, collected: 0, points: 0, cx: 640, cy: 560, spawned: 0, spawnT: 0, msg: null, msgT: 0, reported: false };
+  const PWR = options.power === 'power' ? 1.5 : 1;
+  const SLOW = options.power === 'speed' ? 1.35 : 1;
+  const PERFECT = Math.round(10 * PWR);
+  const GOOD = Math.round(5 * PWR);
+  const GOAL = D.target * 10;
+  const BASE_Y = 660;
+  const PH = 56;
+  const S = {
+    phase: 'intro', t: 0, drop: 1, px: 640, pdir: 1, pw: 280,
+    stack: [], lives: 3, points: 0, bestPoints: 0, perfects: 0, goods: 0, misses: 0,
+    msg: null, msgT: 0, reported: false,
+  };
   let hits = [];
-  let items = [];
   const say = (msg, color = '#fff') => { S.msg = msg; S.msgColor = color; S.msgT = 0; };
-  function spawn() {
-    items.push({ x: 160 + Math.random() * 960, y: 110, vy: 90 + Math.random() * 60, drift: (Math.random() - 0.5) * 60, got: false });
-    S.spawned++;
-  }
-  function collect() {
-    if (S.phase !== 'aim') return;
-    let best = null, bestD = 1e9;
-    for (const it of items) {
-      if (it.got) continue;
-      const d = Math.hypot(S.cx - it.x, S.cy - it.y);
-      if (d < bestD) { bestD = d; best = it; }
-    }
-    if (best && bestD < 110) {
-      best.got = true;
-      S.collected++; S.points += 10;
-      say('GOT IT! +10', '#a3e635'); audio.play('point'); fx.confetti(best.x, best.y, 30);
+  function speed() { return (options.boost ? 300 : options.tough ? 560 : 420) / SLOW + S.stack.length * 18; }
+  function topX() { return S.stack.length ? S.stack[S.stack.length - 1].x : 640; }
+  function topW() { return S.stack.length ? S.stack[S.stack.length - 1].w : 280; }
+  function dropPiece() {
+    if (S.phase !== 'play') return;
+    const cx = topX(), cw = topW();
+    const off = Math.abs(S.px - cx);
+    const y = BASE_Y - (S.stack.length + 1) * PH;
+    if (off < 14) {
+      S.stack.push({ x: cx, w: cw, y });
+      S.points += PERFECT; S.perfects++;
+      say('PERFECT! +' + PERFECT, '#facc15'); audio.play('badge');
+      fx.confetti(S.px, y, 24);
+    } else if (off < cw) {
+      const nw = cw - off;
+      const finalX = (S.px + cx) / 2;
+      S.stack.push({ x: finalX, w: nw, y });
+      S.points += GOOD; S.goods++;
+      say('GOOD! +' + GOOD, '#a3e635'); audio.play('point');
     } else {
-      say('Too far! Move closer!', '#fca5a5'); audio.play('tick');
+      S.lives--; S.misses++;
+      say('MISSED! ' + S.lives + ' lives left', '#fca5a5'); audio.play('aww');
+      if (S.lives <= 0) { endGame(); return; }
     }
+    if (S.points > S.bestPoints) S.bestPoints = S.points;
+    S.drop++;
+    S.pw = S.stack.length ? S.stack[S.stack.length - 1].w : 280;
+    if (S.drop > D.items) endGame();
   }
+  function dropPerfect() { S.px = topX(); dropPiece(); }
   function endGame() {
     S.phase = 'end'; S.t = 0;
-    const win = S.collected >= D.target;
-    say(win ? 'Snowman CHAMP!' : 'GAME OVER', win ? '#fde68a' : '#cbd5e1');
+    const win = S.points >= GOAL;
+    say(win ? 'SNOWMAN CHAMP!' : 'TOWER FELL!', win ? '#fde68a' : '#cbd5e1');
     if (win) { fx.rain(1280, 160); audio.cheer(1.5); }
+    else audio.play('aww');
   }
   function report() {
-    const win = S.collected >= D.target;
+    const win = S.points >= GOAL;
     env.end({
       outcome: win ? 'win' : 'lose',
-      scoreline: `${S.collected} COLLECTED · GOAL ${D.target}`,
-      stats: [`Collected: <b>${S.collected}</b>`, `Points: <b>${S.points}</b>`, `Items: <b>${D.items}</b>`],
-      match: { game: 'snowman', difficulty: options.difficulty, won: win, collected: S.collected, points: S.points },
+      scoreline: `${S.points} POINTS · GOAL ${GOAL}`,
+      stats: [`Points: <b>${S.points}</b>`, `Perfect: <b>${S.perfects}</b>`, `Good: <b>${S.goods}</b>`, `Missed: <b>${S.misses}</b>`, `Height: <b>${S.stack.length}</b>`],
+      match: { game: 'snowman', difficulty: options.difficulty, won: win, points: S.points, hits: S.perfects + S.goods, bestPoints: S.bestPoints },
     });
   }
   function update(dt) {
-    S.t += dt; S.msgT += dt; S.swayT += dt;
+    S.t += dt; S.msgT += dt;
     input.setTapMode(true);
-    if (S.labelKey !== 'snowman') { S.labelKey = 'snowman'; input.setLabels('COLLECT!', 'COLLECT!'); }
+    if (S.labelKey !== 'snowman') { S.labelKey = 'snowman'; input.setLabels('DROP!', 'DROP!'); }
     for (const t of input.taps) for (let k = hits.length - 1; k >= 0; k--) {
       const h = hits[k];
       if (t.x >= h.x && t.x <= h.x + h.w && t.y >= h.y && t.y <= h.y + h.h) { h.fn(t); break; }
     }
-    if (S.phase === 'intro') { if (S.t > 1.5) { S.phase = 'aim'; S.t = 0; } return; }
+    if (S.phase === 'intro') { if (S.t > 1.5) { S.phase = 'play'; S.t = 0; } return; }
     if (S.phase === 'end') { if (!S.reported) { S.reported = true; report(); } return; }
-    if (S.phase === 'aim') {
-      if (input.mx) S.cx = clamp(S.cx + input.mx * 420 * SPEED * dt, 120, 1160);
-      if (input.my) S.cy = clamp(S.cy + input.my * 300 * SPEED * dt, 150, 650);
-      if (input.a.pressed || input.b.pressed) collect();
-      S.spawnT += dt;
-      if (S.spawnT > 0.9 && S.spawned < D.items) { S.spawnT = 0; spawn(); }
-      for (const it of items) {
-        it.y += it.vy * dt;
-        it.x += Math.sin(S.swayT * 1.2 + it.y * 0.01) * it.drift * dt;
-        if (!it.got && Math.hypot(S.cx - it.x, S.cy - it.y) < 46) {
-          it.got = true;
-          S.collected++; S.points += 10;
-          say('GOT IT! +10', '#a3e635'); audio.play('point'); fx.confetti(it.x, it.y, 30);
-        }
-      }
-      items = items.filter(it => !it.got && it.y < 720);
-      if (S.spawned >= D.items && items.length === 0) endGame();
-    }
+    if (S.phase !== 'play') return;
+    if (input.a.pressed || input.b.pressed) dropPiece();
+    S.px += S.pdir * speed() * dt;
+    const half = S.pw / 2;
+    if (S.px > 1210 - half) { S.px = 1210 - half; S.pdir = -1; }
+    if (S.px < 70 + half) { S.px = 70 + half; S.pdir = 1; }
   }
   function draw(ctx, view) {
     hits = [];
@@ -94,41 +100,60 @@ function create(env) {
     const bg = ctx.createLinearGradient(0, y0, 0, y0 + view.H);
     bg.addColorStop(0, '#134e4a'); bg.addColorStop(1, '#0f766e');
     ctx.fillStyle = bg; ctx.fillRect(x0, y0, view.W, view.H);
+    ctx.fillStyle = 'rgba(255,255,255,.55)'; ctx.fillRect(0, 640, 1280, 80);
+    ctx.font = '70px serif'; ctx.textAlign = 'center';
+    ctx.fillText('🎄', 110, 630); ctx.fillText('🎄', 1170, 630);
     ctx.fillStyle = '#f8fafc'; ctx.font = "34px 'Lilita One'"; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText('⛄ Snowman ⛄', 640, 70);
-    for (const it of items) {
-      ctx.font = '52px serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillText('⭐', it.x, it.y);
+    ctx.fillText('⛄ Snowman ⛄', 640, 52);
+    // ground
+    ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.fillRect(0, BASE_Y + 4, 1280, 60);
+    // the stack
+    for (const p of S.stack) {
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath(); ctx.ellipse(p.x, p.y + PH / 2, p.w / 2, PH / 2, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#cbd5e1'; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.ellipse(p.x, p.y + PH / 2, p.w / 2, PH / 2, 0, 0, Math.PI * 2); ctx.stroke();
     }
-    ctx.font = '90px serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText('⛄', S.cx, S.cy);
-    const ready = S.phase === 'aim';
-    ctx.fillStyle = ready ? '#16a34a' : '#475569'; rrect(ctx, 990, 260, 240, 120, 26); ctx.fill();
-    ctx.fillStyle = 'rgba(255,255,255,.2)'; rrect(ctx, 990, 260, 240, 60, 26); ctx.fill();
-    ctx.fillStyle = '#fff'; ctx.font = "40px 'Lilita One'"; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('COLLECT!', 1110, 322);
-    hit(990, 260, 240, 120, () => collect());
-    hit(140, 100, 1000, 560, t => { S.cx = clamp(t.x, 120, 1160); S.cy = clamp(t.y, 150, 650); });
-    ctx.fillStyle = 'rgba(15,23,42,.85)'; rrect(ctx, 40, 60, 260, 150, 18); ctx.fill();
-    ctx.textAlign = 'left'; ctx.fillStyle = '#fff'; ctx.font = '900 18px Nunito';
-    ctx.fillText(`Collected: ${S.collected}  (goal ${D.target})`, 62, 92);
-    ctx.fillText(`Points: ${S.points}`, 62, 122);
-    ctx.fillText(`Left: ${D.items - S.spawned + items.length}`, 62, 152);
+    // the sliding piece
+    if (S.phase === 'play') {
+      const y = BASE_Y - (S.stack.length + 1) * PH;
+      const y2 = BASE_Y - (S.stack.length + 1) * PH;
+      ctx.fillStyle = '#ffffff';
+      ctx.beginPath(); ctx.ellipse(S.px, y2 + PH / 2, S.pw / 2, PH / 2, 0, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#facc15'; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.ellipse(S.px, y2 + PH / 2, S.pw / 2, PH / 2, 0, 0, Math.PI * 2); ctx.stroke();
+      ctx.font = '30px serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText('👀', S.px, y2 + PH / 2);
+      ctx.fillStyle = 'rgba(255,255,255,.35)';
+      ctx.fillRect(topX() - 2, y + PH + 4, 4, BASE_Y - y - PH);
+      hit(0, 0, 1280, 720, () => dropPiece());
+    }
+    ctx.fillStyle = 'rgba(15,23,42,.85)'; rrect(ctx, 24, 16, 320, 66, 14); ctx.fill();
+    ctx.textAlign = 'left'; ctx.fillStyle = '#fff'; ctx.font = '900 19px Nunito';
+    ctx.fillText(`Score: ${S.points}  (goal ${GOAL})`, 42, 40);
+    ctx.fillText(`Drop: ${Math.min(S.drop, D.items)} / ${D.items}   Lives: ${'❤️'.repeat(Math.max(0, S.lives))}`, 42, 66);
+    ctx.fillStyle = 'rgba(15,23,42,.85)'; rrect(ctx, 956, 16, 300, 66, 14); ctx.fill();
+    ctx.fillStyle = '#fff'; ctx.font = '900 19px Nunito';
+    ctx.fillText(`Perfect ${S.perfects} · Good ${S.goods} · Miss ${S.misses}`, 974, 52);
     fx.draw(ctx);
-    if (S.phase === 'aim' && S.collected === 0 && S.t < 5) {
-      ctx.font = '800 17px Nunito'; const text = input.touchMode ? 'Tap to move · tap COLLECT!' : 'Use arrows to move · SPACE to collect';
+    if (S.phase === 'play' && S.drop === 1 && S.t < 6) {
+      ctx.font = '800 17px Nunito';
+      const text = 'Tap to drop the snowball right on top of the last one!';
       const w = ctx.measureText(text).width + 40;
-      ctx.fillStyle = 'rgba(15,23,42,.8)'; rrect(ctx, 640 - w / 2, 8, w, 34, 12); ctx.fill();
-      ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(text, 640, 25);
+      ctx.fillStyle = 'rgba(15,23,42,.8)'; rrect(ctx, 640 - w / 2, 88, w, 30, 12); ctx.fill();
+      ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(text, 640, 103);
     }
-    if (S.msg && S.msgT < 1.8 && S.phase !== 'end') drawBanner(ctx, S.msg, 640, 480, S.msgT, { size: 56, color: S.msgColor, glow: '#f59e0b' });
-    if (S.phase === 'end') drawBanner(ctx, S.msg, 640, 480, S.t, { size: 100, sub: `${S.collected} collected`, color: S.msgColor, glow: '#db2777' });
-    if (S.phase === 'intro') drawBanner(ctx, 'COLLECT!', 640, 480, S.t, { size: 96, color: '#fde68a', glow: '#b45309' });
+    if (S.msg && S.msgT < 1.2 && S.phase !== 'end') drawBanner(ctx, S.msg, 640, 330, S.msgT, { size: 56, color: S.msgColor, glow: '#f59e0b' });
+    if (S.phase === 'end') drawBanner(ctx, S.msg, 640, 330, S.t, { size: 88, sub: `${S.points} points · ${S.stack.length} high`, color: S.msgColor, glow: '#db2777' });
+    if (S.phase === 'intro') drawBanner(ctx, 'Snowman!', 640, 330, S.t, { size: 96, color: '#fde68a', glow: '#b45309' });
   }
   const hit = (x, y, w, h, fn) => hits.push({ x, y, w, h, fn });
-  if (typeof window !== 'undefined') window.__snowman = { S, collect };
+  if (typeof window !== 'undefined') window['__snowman'] = { S, D, dropPiece, dropPerfect, goal: GOAL, topX, topW };
   audio.setCrowd(0.12);
   return { update, draw };
 }
+
+
 function drawThumb(ctx, w, h, t, view) {
   ctx.save();
   const s = Math.max(w / 1280, h / 720);
@@ -138,19 +163,19 @@ function drawThumb(ctx, w, h, t, view) {
   ctx.fillStyle = bg; ctx.fillRect(0, 0, 1280, 720);
   ctx.font = '200px serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   ctx.fillText('⛄', 640, 360);
-  ctx.font = '120px serif';
-  ctx.fillText('⭐', 640 + Math.sin(t) * 150, 200);
+  ctx.font = '110px serif'; ctx.fillText('❄️', 300, 200); ctx.fillText('❄️', 980, 220);
   ctx.restore();
 }
+
 export default {
   id: 'snowman',
   title: 'Snowman',
   tagline: 'Build a snowman',
   desc: 'Build a snowman',
   music: 'menu',
-  labels: { a: 'COLLECT!', b: 'COLLECT!' },
+  labels: { a: 'DROP!', b: 'DROP!' },
   options: [],
-  howto: `<ul><li>Move with arrows / joystick, or tap to move.</li><li>Walk into the ⭐ to collect it, or tap COLLECT! when you are close.</li><li>10 items per match. Collect enough to reach the goal and win.</li></ul>`,
+  howto: `<ul><li>A snowball slides back and forth above your snowman — <b>tap anywhere</b> (or press A) to drop it!</li><li><b>Drop it right on top</b> of the last ball: dead centre is PERFECT (+10) and keeps the ball big!</li><li>A wonky drop <b>shrinks the ball</b> — drop it right off the tower and you lose a life!</li><li>Stack enough snowballs in 10 drops to reach the goal and win!</li></ul>`,
   create,
   drawThumb,
 };

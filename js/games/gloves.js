@@ -1,9 +1,6 @@
-// TEMPLATE: COLLECT — move and collect falling items. Items drift down;
-// move the catcher with joystick/arrows/tap, or tap COLLECT to grab the
-// nearest one. N items per match. Parameterized:
-//   gloves Gloves 🧤 ⚾ #422006 #713f12 10
-//   6 7 8 5 9 Wear gloves and catch <ul><li>Move with arrows / joystick, or tap to move.</li><li>Walk into the ⚾ to catch it with your glove, or tap COLLECT! when you are close.</li><li>10 items per match. Collect enough to reach the goal and win.</li></ul>
-// Based on js/games/ant.js (proven).
+// REBUILT 2026-12-07 (w4-nature): MEMORY — plays like the real activity.
+//   gloves Gloves 🧤 🧤 #422006 #713f12 10
+//   Wear gloves and catch
 import { rrect } from '../art.js';
 import { drawBanner } from '../fx.js';
 
@@ -16,76 +13,96 @@ const DIFF = {
 };
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
+
 function create(env) {
   const { input, audio, fx, options } = env;
   const D = options.boost ? DIFF.boost : options.tough ? DIFF.tough : (DIFF[options.difficulty] || DIFF.rookie);
-  const SPEED = options.power === 'speed' ? 1.6 : 1;
-  const S = { phase: 'intro', t: 0, swayT: 0, collected: 0, points: 0, cx: 640, cy: 560, spawned: 0, spawnT: 0, msg: null, msgT: 0, reported: false };
+  const PWR = options.power === 'power' ? 1.5 : 1;
+  const PTS = Math.round(20 * PWR);
+  const PAIRS = D.target + 1;
+  const COLORS = ['#ef4444', '#3b82f6', '#22c55e', '#eab308', '#a855f7', '#ec4899', '#f97316', '#14b8a6', '#92400e', '#111827'];
+  const S = {
+    phase: 'intro', t: 0, pairs: 0, flips: 0, points: 0, bestPoints: 0,
+    cards: [], open: [], lockT: 0, msg: null, msgT: 0, reported: false,
+  };
   let hits = [];
-  let items = [];
   const say = (msg, color = '#fff') => { S.msg = msg; S.msgColor = color; S.msgT = 0; };
-  function spawn() {
-    items.push({ x: 160 + Math.random() * 960, y: 110, vy: 90 + Math.random() * 60, drift: (Math.random() - 0.5) * 60, got: false });
-    S.spawned++;
+  function shuffle(a) { for (let i = a.length - 1; i > 0; i--) { const j = (Math.random() * (i + 1)) | 0; [a[i], a[j]] = [a[j], a[i]]; } return a; }
+  function deal() {
+    const deck = [];
+    for (let i = 0; i < PAIRS; i++) { deck.push(i); deck.push(i); }
+    shuffle(deck);
+    const cols = PAIRS <= 6 ? 4 : 5;
+    const cw = 150, ch = 170, gap = 18;
+    const rows = Math.ceil(deck.length / cols);
+    const x0 = 640 - (cols * (cw + gap) - gap) / 2;
+    const y0 = 360 - (rows * (ch + gap) - gap) / 2 + 20;
+    S.cards = deck.map((v, i) => ({
+      v, color: COLORS[v], x: x0 + (i % cols) * (cw + gap), y: y0 + Math.floor(i / cols) * (ch + gap),
+      w: cw, h: ch, flipped: false, matched: false,
+    }));
+    S.open = [];
   }
-  function collect() {
-    if (S.phase !== 'aim') return;
-    let best = null, bestD = 1e9;
-    for (const it of items) {
-      if (it.got) continue;
-      const d = Math.hypot(S.cx - it.x, S.cy - it.y);
-      if (d < bestD) { bestD = d; best = it; }
+  function flipCard(c) {
+    if (S.phase !== 'play' || c.flipped || c.matched || S.open.length >= 2 || S.lockT > 0) return;
+    c.flipped = true; S.flips++;
+    audio.play('tick');
+    S.open.push(c);
+    if (S.open.length === 2) {
+      const [a, b] = S.open;
+      if (a.v === b.v) {
+        a.matched = true; b.matched = true; S.open = [];
+        S.pairs++; S.points += PTS;
+        say('A PAIR! +' + PTS, '#a3e635'); audio.play('point');
+        fx.confetti((a.x + b.x) / 2 + 75, (a.y + b.y) / 2 + 85, 26);
+        if (S.points > S.bestPoints) S.bestPoints = S.points;
+        if (S.pairs >= D.target) endGame();
+      } else {
+        S.lockT = 0.9;
+      }
     }
-    if (best && bestD < 110) {
-      best.got = true;
-      S.collected++; S.points += 10;
-      say('GOT IT! +10', '#a3e635'); audio.play('point'); fx.confetti(best.x, best.y, 30);
-    } else {
-      say('Too far! Move closer!', '#fca5a5'); audio.play('tick');
+  }
+  function matchPair() {
+    for (let i = 0; i < S.cards.length; i++) {
+      const a = S.cards[i];
+      if (a.matched || a.flipped) continue;
+      const b = S.cards.find(c => c !== a && c.v === a.v && !c.matched);
+      if (b) { flipCard(a); flipCard(b); return true; }
     }
+    return false;
   }
   function endGame() {
     S.phase = 'end'; S.t = 0;
-    const win = S.collected >= D.target;
-    say(win ? 'Gloves CHAMP!' : 'GAME OVER', win ? '#fde68a' : '#cbd5e1');
+    const win = S.pairs >= D.target;
+    say(win ? 'MEMORY CHAMP!' : 'OUT OF CARDS!', win ? '#fde68a' : '#cbd5e1');
     if (win) { fx.rain(1280, 160); audio.cheer(1.5); }
+    else audio.play('aww');
   }
   function report() {
-    const win = S.collected >= D.target;
+    const win = S.pairs >= D.target;
     env.end({
       outcome: win ? 'win' : 'lose',
-      scoreline: `${S.collected} COLLECTED · GOAL ${D.target}`,
-      stats: [`Collected: <b>${S.collected}</b>`, `Points: <b>${S.points}</b>`, `Items: <b>${D.items}</b>`],
-      match: { game: 'gloves', difficulty: options.difficulty, won: win, collected: S.collected, points: S.points },
+      scoreline: `${S.pairs} PAIRS · GOAL ${D.target}`,
+      stats: [`Pairs: <b>${S.pairs}</b>`, `Points: <b>${S.points}</b>`, `Flips: <b>${S.flips}</b>`],
+      match: { game: 'gloves', difficulty: options.difficulty, won: win, points: S.points, hits: S.pairs, bestPoints: S.bestPoints },
     });
   }
   function update(dt) {
-    S.t += dt; S.msgT += dt; S.swayT += dt;
+    S.t += dt; S.msgT += dt;
     input.setTapMode(true);
-    if (S.labelKey !== 'gloves') { S.labelKey = 'gloves'; input.setLabels('COLLECT!', 'COLLECT!'); }
+    if (S.labelKey !== 'gloves') { S.labelKey = 'gloves'; input.setLabels('FLIP!', 'FLIP!'); }
     for (const t of input.taps) for (let k = hits.length - 1; k >= 0; k--) {
       const h = hits[k];
       if (t.x >= h.x && t.x <= h.x + h.w && t.y >= h.y && t.y <= h.y + h.h) { h.fn(t); break; }
     }
-    if (S.phase === 'intro') { if (S.t > 1.5) { S.phase = 'aim'; S.t = 0; } return; }
+    if (S.phase === 'intro') { if (S.t > 1.5) { S.phase = 'play'; S.t = 0; deal(); } return; }
     if (S.phase === 'end') { if (!S.reported) { S.reported = true; report(); } return; }
-    if (S.phase === 'aim') {
-      if (input.mx) S.cx = clamp(S.cx + input.mx * 420 * SPEED * dt, 120, 1160);
-      if (input.my) S.cy = clamp(S.cy + input.my * 300 * SPEED * dt, 150, 650);
-      if (input.a.pressed || input.b.pressed) collect();
-      S.spawnT += dt;
-      if (S.spawnT > 0.9 && S.spawned < D.items) { S.spawnT = 0; spawn(); }
-      for (const it of items) {
-        it.y += it.vy * dt;
-        it.x += Math.sin(S.swayT * 1.2 + it.y * 0.01) * it.drift * dt;
-        if (!it.got && Math.hypot(S.cx - it.x, S.cy - it.y) < 46) {
-          it.got = true;
-          S.collected++; S.points += 10;
-          say('GOT IT! +10', '#a3e635'); audio.play('point'); fx.confetti(it.x, it.y, 30);
-        }
+    if (S.lockT > 0) {
+      S.lockT -= dt;
+      if (S.lockT <= 0) {
+        for (const c of S.open) c.flipped = false;
+        S.open = [];
       }
-      items = items.filter(it => !it.got && it.y < 720);
-      if (S.spawned >= D.items && items.length === 0) endGame();
     }
   }
   function draw(ctx, view) {
@@ -94,41 +111,54 @@ function create(env) {
     const bg = ctx.createLinearGradient(0, y0, 0, y0 + view.H);
     bg.addColorStop(0, '#422006'); bg.addColorStop(1, '#713f12');
     ctx.fillStyle = bg; ctx.fillRect(x0, y0, view.W, view.H);
+    ctx.fillStyle = 'rgba(255,255,255,.1)'; ctx.font = '60px serif'; ctx.textAlign = 'center';
+    ctx.fillText('🧤', 120, 640); ctx.fillText('🧤', 1160, 640);
     ctx.fillStyle = '#f8fafc'; ctx.font = "34px 'Lilita One'"; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText('🧤 Gloves 🧤', 640, 70);
-    for (const it of items) {
-      ctx.font = '52px serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillText('⚾', it.x, it.y);
+    ctx.fillText('🧤 Gloves 🧤', 640, 52);
+    for (const c of S.cards) {
+      if (c.matched) {
+        ctx.fillStyle = c.color; rrect(ctx, c.x, c.y, c.w, c.h, 16); ctx.fill();
+        ctx.fillStyle = 'rgba(255,255,255,.25)'; rrect(ctx, c.x, c.y, c.w, c.h / 2, 16); ctx.fill();
+        ctx.font = '72px serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText('🧤', c.x + c.w / 2, c.y + c.h / 2);
+        ctx.font = '40px serif'; ctx.fillText('✅', c.x + c.w - 22, c.y + 24);
+      } else if (c.flipped) {
+        ctx.fillStyle = c.color; rrect(ctx, c.x, c.y, c.w, c.h, 16); ctx.fill();
+        ctx.fillStyle = 'rgba(255,255,255,.25)'; rrect(ctx, c.x, c.y, c.w, c.h / 2, 16); ctx.fill();
+        ctx.font = '72px serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText('🧤', c.x + c.w / 2, c.y + c.h / 2);
+        hit(c.x, c.y, c.w, c.h, () => flipCard(c));
+      } else {
+        ctx.fillStyle = '#1e293b'; rrect(ctx, c.x, c.y, c.w, c.h, 16); ctx.fill();
+        ctx.fillStyle = 'rgba(255,255,255,.15)'; rrect(ctx, c.x, c.y, c.w, c.h / 2, 16); ctx.fill();
+        ctx.font = '64px serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText('?', c.x + c.w / 2, c.y + c.h / 2);
+        hit(c.x, c.y, c.w, c.h, () => flipCard(c));
+      }
     }
-    ctx.font = '90px serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText('🧤', S.cx, S.cy);
-    const ready = S.phase === 'aim';
-    ctx.fillStyle = ready ? '#16a34a' : '#475569'; rrect(ctx, 990, 260, 240, 120, 26); ctx.fill();
-    ctx.fillStyle = 'rgba(255,255,255,.2)'; rrect(ctx, 990, 260, 240, 60, 26); ctx.fill();
-    ctx.fillStyle = '#fff'; ctx.font = "40px 'Lilita One'"; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('COLLECT!', 1110, 322);
-    hit(990, 260, 240, 120, () => collect());
-    hit(140, 100, 1000, 560, t => { S.cx = clamp(t.x, 120, 1160); S.cy = clamp(t.y, 150, 650); });
-    ctx.fillStyle = 'rgba(15,23,42,.85)'; rrect(ctx, 40, 60, 260, 150, 18); ctx.fill();
-    ctx.textAlign = 'left'; ctx.fillStyle = '#fff'; ctx.font = '900 18px Nunito';
-    ctx.fillText(`Collected: ${S.collected}  (goal ${D.target})`, 62, 92);
-    ctx.fillText(`Points: ${S.points}`, 62, 122);
-    ctx.fillText(`Left: ${D.items - S.spawned + items.length}`, 62, 152);
+    ctx.fillStyle = 'rgba(15,23,42,.85)'; rrect(ctx, 24, 16, 320, 66, 14); ctx.fill();
+    ctx.textAlign = 'left'; ctx.fillStyle = '#fff'; ctx.font = '900 19px Nunito';
+    ctx.fillText(`Pairs: ${S.pairs}  (goal ${D.target})`, 42, 40);
+    ctx.fillText(`Points: ${S.points}   Flips: ${S.flips}`, 42, 66);
     fx.draw(ctx);
-    if (S.phase === 'aim' && S.collected === 0 && S.t < 5) {
-      ctx.font = '800 17px Nunito'; const text = input.touchMode ? 'Tap to move · tap COLLECT!' : 'Use arrows to move · SPACE to collect';
+    if (S.phase === 'play' && S.pairs === 0 && S.t < 6) {
+      ctx.font = '800 17px Nunito';
+      const text = 'Tap two cards — find the matching gloves!';
       const w = ctx.measureText(text).width + 40;
-      ctx.fillStyle = 'rgba(15,23,42,.8)'; rrect(ctx, 640 - w / 2, 8, w, 34, 12); ctx.fill();
-      ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(text, 640, 25);
+      ctx.fillStyle = 'rgba(15,23,42,.8)'; rrect(ctx, 640 - w / 2, 88, w, 30, 12); ctx.fill();
+      ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(text, 640, 103);
     }
-    if (S.msg && S.msgT < 1.8 && S.phase !== 'end') drawBanner(ctx, S.msg, 640, 480, S.msgT, { size: 56, color: S.msgColor, glow: '#f59e0b' });
-    if (S.phase === 'end') drawBanner(ctx, S.msg, 640, 480, S.t, { size: 100, sub: `${S.collected} collected`, color: S.msgColor, glow: '#db2777' });
-    if (S.phase === 'intro') drawBanner(ctx, 'COLLECT!', 640, 480, S.t, { size: 96, color: '#fde68a', glow: '#b45309' });
+    if (S.msg && S.msgT < 1.2 && S.phase !== 'end') drawBanner(ctx, S.msg, 640, 330, S.msgT, { size: 56, color: S.msgColor, glow: '#f59e0b' });
+    if (S.phase === 'end') drawBanner(ctx, S.msg, 640, 330, S.t, { size: 88, sub: `${S.pairs} pairs`, color: S.msgColor, glow: '#db2777' });
+    if (S.phase === 'intro') drawBanner(ctx, 'Gloves!', 640, 330, S.t, { size: 96, color: '#fde68a', glow: '#b45309' });
   }
   const hit = (x, y, w, h, fn) => hits.push({ x, y, w, h, fn });
-  if (typeof window !== 'undefined') window.__gloves = { S, collect };
+  if (typeof window !== 'undefined') window['__gloves'] = { S, D, flipCard, matchPair, pairs: PAIRS };
   audio.setCrowd(0.12);
   return { update, draw };
 }
+
+
 function drawThumb(ctx, w, h, t, view) {
   ctx.save();
   const s = Math.max(w / 1280, h / 720);
@@ -138,19 +168,19 @@ function drawThumb(ctx, w, h, t, view) {
   ctx.fillStyle = bg; ctx.fillRect(0, 0, 1280, 720);
   ctx.font = '200px serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
   ctx.fillText('🧤', 640, 360);
-  ctx.font = '120px serif';
-  ctx.fillText('⚾', 640 + Math.sin(t) * 150, 200);
+  ctx.font = '110px serif'; ctx.fillText('🧤', 300, 200); ctx.fillText('🧤', 980, 220);
   ctx.restore();
 }
+
 export default {
   id: 'gloves',
   title: 'Gloves',
   tagline: 'Wear gloves and catch',
   desc: 'Wear gloves and catch',
   music: 'menu',
-  labels: { a: 'COLLECT!', b: 'COLLECT!' },
+  labels: { a: 'FLIP!', b: 'FLIP!' },
   options: [],
-  howto: `<ul><li>Move with arrows / joystick, or tap to move.</li><li>Walk into the ⚾ to catch it with your glove, or tap COLLECT! when you are close.</li><li>10 items per match. Collect enough to reach the goal and win.</li></ul>`,
+  howto: `<ul><li>All the gloves are face down — each glove has a <b>matching glove of the same colour</b>!</li><li><b>Tap two cards</b> to flip them over. A matching pair stays up and is +20!</li><li>A wrong pair flips back down — remember where each colour is!</li><li>Find enough pairs to reach the goal and win!</li></ul>`,
   create,
   drawThumb,
 };

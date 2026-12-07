@@ -1,9 +1,6 @@
-// TEMPLATE: COLLECT — move and collect falling items. Items drift down;
-// move the catcher with joystick/arrows/tap, or tap COLLECT to grab the
-// nearest one. N items per match. Parameterized:
-//   mountaineering Mountaineering 🏔️ ⭐ #422006 #713f12 10
-//   6 7 8 5 9 Climb a snowy mountain <ul><li>Move with arrows / joystick, or tap to move.</li><li>Walk into the ⭐ to collect it, or tap COLLECT! when you are close.</li><li>10 items per match. Collect enough to reach the goal and win.</li></ul>
-// Based on js/games/ant.js (proven).
+// REBUILT 2026-12-07 (w4-nature): TIMING — plays like the real activity.
+//   mountaineering Mountaineering 🏔️ 🧗 #422006 #713f12 10
+//   Climb a snowy mountain
 import { rrect } from '../art.js';
 import { drawBanner } from '../fx.js';
 
@@ -16,77 +13,86 @@ const DIFF = {
 };
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
+
 function create(env) {
   const { input, audio, fx, options } = env;
   const D = options.boost ? DIFF.boost : options.tough ? DIFF.tough : (DIFF[options.difficulty] || DIFF.rookie);
-  const SPEED = options.power === 'speed' ? 1.6 : 1;
-  const S = { phase: 'intro', t: 0, swayT: 0, collected: 0, points: 0, cx: 640, cy: 560, spawned: 0, spawnT: 0, msg: null, msgT: 0, reported: false };
+  const PWR = options.power === 'power' ? 1.5 : 1;
+  const SLOW = options.power === 'speed' ? 1.35 : 1;
+  const PERFECT = Math.round(10 * PWR);
+  const GOOD = Math.round(5 * PWR);
+  const GOAL = D.target * 10;
+  const SPEED = (options.boost ? 1.15 : options.tough ? 2.3 : options.legend ? 1.9 : 1.5) / SLOW;
+  const HW = options.boost ? 0.15 : options.tough ? 0.09 : 0.12;
+  const S = {
+    phase: 'intro', t: 0, round: 1, p: 0, dir: 1, center: 0.5,
+    points: 0, bestPoints: 0, perfects: 0, goods: 0, misses: 0,
+    judged: false, pauseT: 0, msg: null, msgT: 0, reported: false,
+  };
   let hits = [];
-  let items = [];
   const say = (msg, color = '#fff') => { S.msg = msg; S.msgColor = color; S.msgT = 0; };
-  function spawn() {
-    items.push({ x: 160 + Math.random() * 960, y: 110, vy: 90 + Math.random() * 60, drift: (Math.random() - 0.5) * 60, got: false });
-    S.spawned++;
+  function newRound() {
+    S.center = 0.25 + Math.random() * 0.5;
+    S.p = Math.random(); S.dir = Math.random() < 0.5 ? 1 : -1;
+    S.judged = false; S.pauseT = 0;
   }
-  function collect() {
-    if (S.phase !== 'aim') return;
-    let best = null, bestD = 1e9;
-    for (const it of items) {
-      if (it.got) continue;
-      const d = Math.hypot(S.cx - it.x, S.cy - it.y);
-      if (d < bestD) { bestD = d; best = it; }
-    }
-    if (best && bestD < 110) {
-      best.got = true;
-      S.collected++; S.points += 10;
-      say('GOT IT! +10', '#a3e635'); audio.play('point'); fx.confetti(best.x, best.y, 30);
+  function judge() {
+    if (S.phase !== 'play' || S.judged) return;
+    S.judged = true; S.pauseT = 0;
+    const d = Math.abs(S.p - S.center);
+    if (d <= 0.05) {
+      S.points += PERFECT; S.perfects++;
+      say('PERFECT! +' + PERFECT, '#facc15'); audio.play('badge');
+      fx.confetti(640, 380, 30);
+    } else if (d <= HW) {
+      S.points += GOOD; S.goods++;
+      say('GOOD! +' + GOOD, '#a3e635'); audio.play('point');
     } else {
-      say('Too far! Move closer!', '#fca5a5'); audio.play('tick');
+      S.misses++;
+      say('YOU SLIPPED!', '#fca5a5'); audio.play('aww');
     }
+    if (S.points > S.bestPoints) S.bestPoints = S.points;
   }
+  function hitPerfect() { S.p = S.center; judge(); }
   function endGame() {
     S.phase = 'end'; S.t = 0;
-    const win = S.collected >= D.target;
-    say(win ? 'Mountaineering CHAMP!' : 'GAME OVER', win ? '#fde68a' : '#cbd5e1');
+    const win = S.points >= GOAL;
+    say(win ? 'SUMMIT STAR!' : 'TIME UP!', win ? '#fde68a' : '#cbd5e1');
     if (win) { fx.rain(1280, 160); audio.cheer(1.5); }
+    else audio.play('aww');
   }
   function report() {
-    const win = S.collected >= D.target;
+    const win = S.points >= GOAL;
     env.end({
       outcome: win ? 'win' : 'lose',
-      scoreline: `${S.collected} COLLECTED · GOAL ${D.target}`,
-      stats: [`Collected: <b>${S.collected}</b>`, `Points: <b>${S.points}</b>`, `Items: <b>${D.items}</b>`],
-      match: { game: 'mountaineering', difficulty: options.difficulty, won: win, collected: S.collected, points: S.points },
+      scoreline: `${S.points} POINTS · GOAL ${GOAL}`,
+      stats: [`Points: <b>${S.points}</b>`, `Perfect: <b>${S.perfects}</b>`, `Good: <b>${S.goods}</b>`, `Missed: <b>${S.misses}</b>`, `Rounds: <b>${D.items}</b>`],
+      match: { game: 'mountaineering', difficulty: options.difficulty, won: win, points: S.points, hits: S.perfects + S.goods, bestPoints: S.bestPoints },
     });
   }
   function update(dt) {
-    S.t += dt; S.msgT += dt; S.swayT += dt;
+    S.t += dt; S.msgT += dt;
     input.setTapMode(true);
-    if (S.labelKey !== 'mountaineering') { S.labelKey = 'mountaineering'; input.setLabels('COLLECT!', 'COLLECT!'); }
+    if (S.labelKey !== 'mountaineering') { S.labelKey = 'mountaineering'; input.setLabels('GRAB!', 'GRAB!'); }
     for (const t of input.taps) for (let k = hits.length - 1; k >= 0; k--) {
       const h = hits[k];
       if (t.x >= h.x && t.x <= h.x + h.w && t.y >= h.y && t.y <= h.y + h.h) { h.fn(t); break; }
     }
-    if (S.phase === 'intro') { if (S.t > 1.5) { S.phase = 'aim'; S.t = 0; } return; }
+    if (S.phase === 'intro') { if (S.t > 1.5) { S.phase = 'play'; S.t = 0; newRound(); } return; }
     if (S.phase === 'end') { if (!S.reported) { S.reported = true; report(); } return; }
-    if (S.phase === 'aim') {
-      if (input.mx) S.cx = clamp(S.cx + input.mx * 420 * SPEED * dt, 120, 1160);
-      if (input.my) S.cy = clamp(S.cy + input.my * 300 * SPEED * dt, 150, 650);
-      if (input.a.pressed || input.b.pressed) collect();
-      S.spawnT += dt;
-      if (S.spawnT > 0.9 && S.spawned < D.items) { S.spawnT = 0; spawn(); }
-      for (const it of items) {
-        it.y += it.vy * dt;
-        it.x += Math.sin(S.swayT * 1.2 + it.y * 0.01) * it.drift * dt;
-        if (!it.got && Math.hypot(S.cx - it.x, S.cy - it.y) < 46) {
-          it.got = true;
-          S.collected++; S.points += 10;
-          say('GOT IT! +10', '#a3e635'); audio.play('point'); fx.confetti(it.x, it.y, 30);
-        }
+    if (S.phase !== 'play') return;
+    if (input.a.pressed || input.b.pressed) judge();
+    if (S.judged) {
+      S.pauseT += dt;
+      if (S.pauseT > 0.7) {
+        S.round++;
+        if (S.round > D.items) endGame(); else newRound();
       }
-      items = items.filter(it => !it.got && it.y < 720);
-      if (S.spawned >= D.items && items.length === 0) endGame();
+      return;
     }
+    S.p += S.dir * SPEED * dt;
+    if (S.p > 1) { S.p = 1; S.dir = -1; }
+    if (S.p < 0) { S.p = 0; S.dir = 1; }
   }
   function draw(ctx, view) {
     hits = [];
@@ -94,41 +100,60 @@ function create(env) {
     const bg = ctx.createLinearGradient(0, y0, 0, y0 + view.H);
     bg.addColorStop(0, '#422006'); bg.addColorStop(1, '#713f12');
     ctx.fillStyle = bg; ctx.fillRect(x0, y0, view.W, view.H);
+    ctx.fillStyle = 'rgba(255,255,255,.5)'; ctx.fillRect(0, 640, 1280, 80);
+    ctx.font = '70px serif'; ctx.textAlign = 'center';
+    ctx.fillText('🏔️', 120, 630); ctx.fillText('🏔️', 1160, 630);
+    ctx.fillStyle = 'rgba(255,255,255,.3)'; ctx.font = '50px serif';
+    ctx.fillText('❄️', 300, 130); ctx.fillText('❄️', 950, 110);
     ctx.fillStyle = '#f8fafc'; ctx.font = "34px 'Lilita One'"; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText('🏔️ Mountaineering 🏔️', 640, 70);
-    for (const it of items) {
-      ctx.font = '52px serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-      ctx.fillText('⭐', it.x, it.y);
-    }
-    ctx.font = '90px serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-    ctx.fillText('🏔️', S.cx, S.cy);
-    const ready = S.phase === 'aim';
-    ctx.fillStyle = ready ? '#16a34a' : '#475569'; rrect(ctx, 990, 260, 240, 120, 26); ctx.fill();
-    ctx.fillStyle = 'rgba(255,255,255,.2)'; rrect(ctx, 990, 260, 240, 60, 26); ctx.fill();
-    ctx.fillStyle = '#fff'; ctx.font = "40px 'Lilita One'"; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText('COLLECT!', 1110, 322);
-    hit(990, 260, 240, 120, () => collect());
-    hit(140, 100, 1000, 560, t => { S.cx = clamp(t.x, 120, 1160); S.cy = clamp(t.y, 150, 650); });
-    ctx.fillStyle = 'rgba(15,23,42,.85)'; rrect(ctx, 40, 60, 260, 150, 18); ctx.fill();
-    ctx.textAlign = 'left'; ctx.fillStyle = '#fff'; ctx.font = '900 18px Nunito';
-    ctx.fillText(`Collected: ${S.collected}  (goal ${D.target})`, 62, 92);
-    ctx.fillText(`Points: ${S.points}`, 62, 122);
-    ctx.fillText(`Left: ${D.items - S.spawned + items.length}`, 62, 152);
+    ctx.fillText('🏔️ Mountaineering 🏔️', 640, 52);
+    // the timing bar
+    const bx = 190, bw = 900, by = 400, bh = 64;
+    ctx.fillStyle = 'rgba(15,23,42,.85)'; rrect(ctx, bx - 14, by - 14, bw + 28, bh + 28, 20); ctx.fill();
+    ctx.fillStyle = '#334155'; rrect(ctx, bx, by, bw, bh, 14); ctx.fill();
+    const gx = bx + (S.center - HW) * bw, gw = HW * 2 * bw;
+    ctx.fillStyle = '#22c55e'; rrect(ctx, gx, by, gw, bh, 14); ctx.fill();
+    ctx.fillStyle = '#facc15'; rrect(ctx, bx + (S.center - 0.05) * bw, by, 0.1 * bw, bh, 8); ctx.fill();
+    const mx = bx + S.p * bw;
+    ctx.fillStyle = '#fff'; rrect(ctx, mx - 8, by - 26, 16, bh + 52, 8); ctx.fill();
+    ctx.font = '64px serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('🧗', mx, by - 62);
+    ctx.font = '56px serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('🪨', bx + S.center * bw, by - 62);
+    ctx.font = '80px serif'; ctx.fillText('🧗', 120, by + 32);
+    hit(bx - 14, by - 90, bw + 28, bh + 180, () => judge());
+    // big action button
+    ctx.fillStyle = '#16a34a'; rrect(ctx, 490, 520, 300, 100, 26); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,.2)'; rrect(ctx, 490, 520, 300, 50, 26); ctx.fill();
+    ctx.fillStyle = '#fff'; ctx.font = "40px 'Lilita One'"; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText('GRAB!', 640, 572);
+    hit(490, 520, 300, 100, () => judge());
+    ctx.fillStyle = 'rgba(15,23,42,.85)'; rrect(ctx, 24, 16, 320, 66, 14); ctx.fill();
+    ctx.textAlign = 'left'; ctx.fillStyle = '#fff'; ctx.font = '900 19px Nunito';
+    ctx.fillText(`Score: ${S.points}  (goal ${GOAL})`, 42, 40);
+    ctx.fillText(`Round: ${Math.min(S.round, D.items)} / ${D.items}`, 42, 66);
+    ctx.fillStyle = 'rgba(15,23,42,.85)'; rrect(ctx, 956, 16, 300, 66, 14); ctx.fill();
+    ctx.fillStyle = '#fff'; ctx.font = '900 19px Nunito';
+    ctx.fillText(`Perfect ${S.perfects} · Good ${S.goods} · Miss ${S.misses}`, 974, 52);
     fx.draw(ctx);
-    if (S.phase === 'aim' && S.collected === 0 && S.t < 5) {
-      ctx.font = '800 17px Nunito'; const text = input.touchMode ? 'Tap to move · tap COLLECT!' : 'Use arrows to move · SPACE to collect';
+    if (S.phase === 'play' && S.round === 1 && !S.judged && S.t < 5) {
+      ctx.font = '800 17px Nunito';
+      const text = 'Tap GRAB! when the marker is in the green zone!';
       const w = ctx.measureText(text).width + 40;
-      ctx.fillStyle = 'rgba(15,23,42,.8)'; rrect(ctx, 640 - w / 2, 8, w, 34, 12); ctx.fill();
-      ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(text, 640, 25);
+      ctx.fillStyle = 'rgba(15,23,42,.8)'; rrect(ctx, 640 - w / 2, 88, w, 30, 12); ctx.fill();
+      ctx.fillStyle = '#fff'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(text, 640, 103);
     }
-    if (S.msg && S.msgT < 1.8 && S.phase !== 'end') drawBanner(ctx, S.msg, 640, 480, S.msgT, { size: 56, color: S.msgColor, glow: '#f59e0b' });
-    if (S.phase === 'end') drawBanner(ctx, S.msg, 640, 480, S.t, { size: 100, sub: `${S.collected} collected`, color: S.msgColor, glow: '#db2777' });
-    if (S.phase === 'intro') drawBanner(ctx, 'COLLECT!', 640, 480, S.t, { size: 96, color: '#fde68a', glow: '#b45309' });
+    if (S.msg && S.msgT < 1.2 && S.phase !== 'end') drawBanner(ctx, S.msg, 640, 280, S.msgT, { size: 56, color: S.msgColor, glow: '#f59e0b' });
+    if (S.phase === 'end') drawBanner(ctx, S.msg, 640, 280, S.t, { size: 88, sub: `${S.points} points`, color: S.msgColor, glow: '#db2777' });
+    if (S.phase === 'intro') drawBanner(ctx, 'Mountaineering!', 640, 280, S.t, { size: 96, color: '#fde68a', glow: '#b45309' });
   }
   const hit = (x, y, w, h, fn) => hits.push({ x, y, w, h, fn });
-  if (typeof window !== 'undefined') window.__mountaineering = { S, collect };
+  if (typeof window !== 'undefined') window['__mountaineering'] = { S, D, judge, hitPerfect, goal: GOAL };
   audio.setCrowd(0.12);
   return { update, draw };
 }
+
+
 function drawThumb(ctx, w, h, t, view) {
   ctx.save();
   const s = Math.max(w / 1280, h / 720);
@@ -137,20 +162,20 @@ function drawThumb(ctx, w, h, t, view) {
   bg.addColorStop(0, '#422006'); bg.addColorStop(1, '#713f12');
   ctx.fillStyle = bg; ctx.fillRect(0, 0, 1280, 720);
   ctx.font = '200px serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
-  ctx.fillText('🏔️', 640, 360);
-  ctx.font = '120px serif';
-  ctx.fillText('⭐', 640 + Math.sin(t) * 150, 200);
+  ctx.fillText('🧗', 640, 340);
+  ctx.font = '110px serif'; ctx.fillText('🏔️', 300, 200); ctx.fillText('🏔️', 980, 220);
   ctx.restore();
 }
+
 export default {
   id: 'mountaineering',
   title: 'Mountaineering',
   tagline: 'Climb a snowy mountain',
   desc: 'Climb a snowy mountain',
   music: 'menu',
-  labels: { a: 'COLLECT!', b: 'COLLECT!' },
+  labels: { a: 'GRAB!', b: 'GRAB!' },
   options: [],
-  howto: `<ul><li>Move with arrows / joystick, or tap to move.</li><li>Walk into the ⭐ to collect it, or tap COLLECT! when you are close.</li><li>10 items per match. Collect enough to reach the goal and win.</li></ul>`,
+  howto: `<ul><li>You are climbing a snowy mountain — watch the <b>grip marker</b> slide along the bar.</li><li><b>Tap GRAB!</b> (or press A) when the marker is in the <b>green zone</b> — that hold is solid!</li><li><b>Yellow middle = PERFECT</b> (+10), green = GOOD (+5), anywhere else = you slip!</li><li>Score enough points in 10 grabs to reach the goal and win!</li></ul>`,
   create,
   drawThumb,
 };
