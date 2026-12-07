@@ -4003,15 +4003,21 @@ export function computeRewards(match) {
   if (match.doubleCoins) coins = Math.min(MAX_COINS_PER_MATCH * 2, coins * 2);
   // Dollars (Trevor, 2026-12-06): "If you lose you lose money ($50-80)".
   // Win = 75c per coin + $50 bonus, so a win pays clearly more than the
-  // most a loss can cost. A loss COSTS a random $50-$80 (no coins part —
-  // you keep the coins, but the dollars go down). A draw is in between.
-  // The Shield superpower turns a loss into a draw, so it also saves you
-  // the $50-$80. (Was: win +$10, loss +$1 — losing still earned money.)
+  // most a loss can cost. A loss COSTS a random $50-$80, and (Trevor,
+  // 2026-12-07) also 10-20 coins. A draw is in between. The Shield
+  // superpower turns a loss into a draw, so it also saves you the
+  // $50-$80 (and the coins). (Was: win +$10, loss +$1 — losing still
+  // earned money.)
   const cents = match.won
     ? coins * 75 + 5000 + Math.floor(Math.random() * 100)
     : draw
       ? coins * 75 + 500 + Math.floor(Math.random() * 100)
       : -(5000 + Math.floor(Math.random() * 3001));
+  // Coins (Trevor, 2026-12-07): "When you lose you lose coins also
+  // (10-20)". A loss also costs a random 10-20 coins (flat, not
+  // multiplied by difficulty, not doubled by Double Coins). Applied
+  // after the cents above, so it never changes the dollars.
+  if (!match.won && !draw) coins = -(10 + Math.floor(Math.random() * 11));
   return { points: pts, coins, cents };
 }
 
@@ -4190,10 +4196,18 @@ export function applyMatch(profile, match) {
   const minEarnedCents = -(BigInt(p.moneyBase || '0') * 100n) + BigInt(p.moneySpentCents || '0');
   const newMoneyCents = BigInt(p.moneyEarnedCents || '0') + BigInt(reward.cents);
   const clampedMoneyCents = newMoneyCents < minEarnedCents ? minEarnedCents : newMoneyCents;
+  // Coins can never go below 0 in TOTAL either — a loss costs 10-20
+  // coins but never puts you in debt. Same floor as money: Trevor's
+  // base is huge so he loses the full 10-20, while a new player with
+  // 10 coins just goes to 0. totalCoinsEarned is a lifetime total, so
+  // it only ever goes up (a loss does not un-earn coins).
+  const minEarnedCoins = -(Number(p.coinsBase || '0')) + Number(p.coinsSpent || 0);
+  const newCoinsEarned = Number(p.coinsEarned || 0) + reward.coins;
+  const clampedCoinsEarned = newCoinsEarned < minEarnedCoins ? minEarnedCoins : newCoinsEarned;
   const next = {
     points: p.points + reward.points,
-    coinsEarned: p.coinsEarned + reward.coins,
-    totalCoinsEarned: p.totalCoinsEarned + reward.coins,
+    coinsEarned: clampedCoinsEarned,
+    totalCoinsEarned: Number(p.totalCoinsEarned || 0) + Math.max(0, reward.coins),
     moneyEarnedCents: String(clampedMoneyCents),
     elo: newElo,
     stats,
