@@ -1284,7 +1284,13 @@ function openPregame(g) {
   $('#pregame-howto').innerHTML = g.howto;
   $('#diff-seg').parentElement.classList.toggle('hidden', !!g.noDifficulty);
   $('#btn-play').textContent = g.playLabel || 'PLAY';
-  $$('#diff-seg button').forEach(b => b.classList.toggle('active', b.dataset.v === (host.lastDiff || 'rookie')));
+  // A game with a fixed difficulty (Nightmare is always Impossible)
+  // locks the picker to it — the other buttons can't be picked.
+  const fixedDiff = g.fixedDifficulty || null;
+  $$('#diff-seg button').forEach(b => {
+    b.classList.toggle('active', b.dataset.v === (fixedDiff || host.lastDiff || 'rookie'));
+    b.disabled = !!fixedDiff && b.dataset.v !== fixedDiff;
+  });
   // Superpowers: dollars AND coins buy a power for this match, like a real game. Hidden for the mall.
   const powerBlock = $('#power-block'), powerSeg = $('#power-seg');
   powerBlock.classList.toggle('hidden', !!g.noDifficulty);

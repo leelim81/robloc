@@ -151,6 +151,9 @@ export default {
   music: 'menu',
   labels: { a: 'THROW!', b: 'THROW!' },
   options: [],
+  // Trevor (2026-12-07): "the nightmare is inpossible" — Nightmare is
+  // always Impossible difficulty. The pregame locks the picker to it.
+  fixedDifficulty: 'tough',
   howto: `<ul><li><b>Aim</b>: move the target with arrows / joystick, or tap where you want to throw.</li><li><b>THROW!</b>: tap it to throw. The closer to the 😱, the more points!</li><li>5 tries per match. Score enough to reach the goal and win.</li></ul>`,
   create,
   drawThumb,
