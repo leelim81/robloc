@@ -1178,8 +1178,34 @@ const host = {
     // finally ends with a win or a loss.
     if (result.outcome === 'draw') {
       this.overtime = (this.overtime || 0) + 1;
-      toast(`It's a draw! Round ${this.overtime + 1} — play until someone wins!`);
+      const round = this.overtime;
+      toast(`It's a draw! Round ${round + 1} — play until someone wins!`);
       this.start(this.options);
+      this.overtime = round;
+      return;
+    }
+    // Trevor (2026-12-07): "when I'm playing the game stops and says
+    // victory" — a WIN does not end the game either. Only a LOSS ends
+    // it. When you win a round, you keep the reward for that round
+    // and play another round, until you lose. The superpower is NOT
+    // spent on a won round — it carries into the next round, like on
+    // a draw, and is only spent when the match finally ends.
+    if (result.outcome === 'win') {
+      this.overtime = (this.overtime || 0) + 1;
+      const round = this.overtime;
+      try {
+        if (this.options.power === 'double') result.match.doublePoints = true;
+        if (this.options.power === 'lucky') result.match.doubleCoins = true;
+        if (this.options.power === 'shield') result.match.shield = true;
+        const res = await backend.recordMatch(result.match, state.profile);
+        state.profile = normalizeProfile(res.profile);
+        toast(`You won Round ${round + 1}! +${res.reward.points} pts — keep going until someone loses!`);
+      } catch (e) {
+        console.warn('Could not save the round reward', e);
+        toast(`You won Round ${round + 1}! Keep going until someone loses!`);
+      }
+      this.start(this.options);
+      this.overtime = round;
       return;
     }
     // A game must never finish twice: a second finish would save the
