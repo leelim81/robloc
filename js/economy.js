@@ -1,7 +1,7 @@
 // Shared progression: points, coins, levels and achievement badges.
 // Every mini game reports a match result here; this file decides the rewards.
 
-export const DIFF_MULT = { rookie: 1, pro: 1.5, legend: 2 };
+export const DIFF_MULT = { rookie: 1, pro: 1.5, legend: 2, boost: 1, tough: 3 };
 export const MAX_POINTS_PER_MATCH = 600;   // keep in sync with firestore.rules (limit 1000)
 export const MAX_COINS_PER_MATCH = 250;    // keep in sync with firestore.rules (limit 500)
 
@@ -28,20 +28,20 @@ export const BADGES = [
   { id: 'soccer_win',      name: 'Pitch Champion',     desc: 'Win a Soccer match.',                        icon: '🏆', color: '#16a34a' },
   { id: 'soccer_hattrick', name: 'Hat Trick Hero',     desc: 'Score 3 goals yourself in one Soccer match.', icon: '🎩', color: '#0d9488' },
   { id: 'soccer_clean',    name: 'Brick Wall',         desc: 'Win a Soccer match without conceding.',      icon: '🧱', color: '#b45309' },
-  { id: 'soccer_legend',   name: 'Legend Slayer',      desc: 'Beat Legend difficulty in Soccer.',          icon: '🐉', color: '#dc2626' },
+  { id: 'soccer_legend',   name: 'Legend Slayer',      desc: 'Beat Expert difficulty in Soccer.',          icon: '🐉', color: '#dc2626' },
   { id: 'pb_win',          name: 'Paddle Pro',         desc: 'Win a Pickleball game.',                     icon: '🏓', color: '#2563eb' },
   { id: 'pb_ace',          name: 'Ace!',               desc: 'Win a point with a serve nobody returns.',   icon: '🎯', color: '#7c3aed' },
   { id: 'pb_rally',        name: 'Rally Master',       desc: 'Play a 12-shot rally in Pickleball.',        icon: '🔁', color: '#0891b2' },
   { id: 'pb_shutout',      name: 'Pickle Shutout',     desc: 'Win a Pickleball game without losing a point.', icon: '🥒', color: '#65a30d' },
-  { id: 'pb_legend',       name: 'Kitchen King',       desc: 'Beat Legend difficulty in Pickleball.',      icon: '👑', color: '#ca8a04' },
+  { id: 'pb_legend',       name: 'Kitchen King',       desc: 'Beat Expert difficulty in Pickleball.',      icon: '👑', color: '#ca8a04' },
   { id: 'bb_hit',          name: 'Base Hit',           desc: 'Get a hit in Baseball.',                     icon: '⚾', color: '#ea580c' },
   { id: 'bb_homer',        name: 'Out of the Park',    desc: 'Hit a home run in Baseball.',                icon: '🚀', color: '#f59e0b' },
   { id: 'bb_win',          name: 'Diamond Champ',      desc: 'Win a Baseball game.',                       icon: '💎', color: '#0284c7' },
   { id: 'bb_k',            name: 'Strikeout Artist',   desc: 'Strike out 3 batters in one Baseball game.', icon: '🔥', color: '#be123c' },
-  { id: 'bb_legend',       name: 'Hall of Famer',      desc: 'Beat Legend difficulty in Baseball.',        icon: '🏛️', color: '#854d0e' },
+  { id: 'bb_legend',       name: 'Hall of Famer',      desc: 'Beat Expert difficulty in Baseball.',        icon: '🏛️', color: '#854d0e' },
   { id: 'gp_win',          name: 'Bargain Hunter',     desc: 'Win a Guess the Price game.',                icon: '🏷️', color: '#7c3aed' },
   { id: 'gp_perfect',      name: 'Sharp Shopper',      desc: 'Get every price right in a game of 5+ rounds.', icon: '🎯', color: '#c026d3' },
-  { id: 'gp_legend',       name: 'Price Legend',       desc: 'Beat Legend difficulty in Guess the Price.', icon: '💸', color: '#0f766e' },
+  { id: 'gp_legend',       name: 'Price Legend',       desc: 'Beat Expert difficulty in Guess the Price.', icon: '💸', color: '#0f766e' },
   { id: 'pm_first',        name: 'Claw Catch',         desc: 'Win a prize from the Prize Machine.',        icon: '🧸', color: '#db2777' },
   { id: 'pm_win',          name: 'Prize Pro',          desc: 'Reach the prize goal in the Prize Machine.', icon: '🎁', color: '#9333ea' },
   { id: 'pm_gold',         name: 'Golden Grab',        desc: 'Win the golden crown from the Prize Machine.', icon: '👑', color: '#ca8a04' },
@@ -1187,7 +1187,7 @@ export const BADGES = [
   { id: 'cornhole_star', name: 'Perfect Shot', desc: 'Score a perfect 100 in Cornhole.', icon: '⭐', color: '#f59e0b' },
   { id: 'mz_win',          name: 'Maze Runner',        desc: 'Win a Maze game.',                           icon: '🌀', color: '#7c3aed' },
   { id: 'mz_coins',        name: 'Coin Hunter',        desc: 'Collect 8 coins in one Maze game.',          icon: '🪙', color: '#d97706' },
-  { id: 'mz_legend',       name: 'Maze Master',        desc: 'Beat Legend difficulty in Maze.',            icon: '🏆', color: '#dc2626' },
+  { id: 'mz_legend',       name: 'Maze Master',        desc: 'Beat Expert difficulty in Maze.',            icon: '🏆', color: '#dc2626' },
   { id: 'ht_win',          name: 'Sweet Survivor',     desc: 'Win a Hunted game.',                         icon: '👻', color: '#7c3aed' },
   { id: 'ht_sweets',       name: 'Sweet Tooth',        desc: 'Collect 15 sweets in one Hunted game.',      icon: '🍬', color: '#db2777' },
   { id: 'ht_boss',         name: 'Boss Beater',        desc: 'Beat the Candy Boss in Hunted.',             icon: '🍭', color: '#dc2626' },
@@ -2034,8 +2034,13 @@ export function fakeBadges(i) { return BADGES.length; }
 // The number 90 is NEVER shown in the game — Trevor wins "almost every
 // match". These are used by the host to pick the easy (boost) game for
 // Trevor and the hard (tough) game for everyone else.
-export const OWNER_WIN_CHANCE = 80;
-export const OTHER_WIN_CHANCE = 25;
+// Win chance per difficulty (Trevor, 2026-12-07): the chance of getting
+// the easy game (boost) on that difficulty. Trevor: Easy 90, Mid 80,
+// Hard 75, Expert 65, Impossible 60. Everyone else: Easy 45, Mid 35,
+// Hard 25, Expert 10, Impossible 5. Keys are the difficulty ids
+// (boost=Easy, rookie=Mid, pro=Hard, legend=Expert, tough=Impossible).
+export const OWNER_WIN_CHANCE = { boost: 90, rookie: 80, pro: 75, legend: 65, tough: 60 };
+export const OTHER_WIN_CHANCE = { boost: 45, rookie: 35, pro: 25, legend: 10, tough: 5 };
 // ELO rating (Trevor, 2026-12-05: "E-L-O my is 2500, other people start
 // from zero and I 80% win"). Trevor starts at 2500, everyone else at 0.
 // Win +20, draw +5, lose -10, never below 0 (and never below 2500 for

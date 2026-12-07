@@ -1078,16 +1078,19 @@ const host = {
     input.enabled = true; input.reset(); input.setTapMode(false); input.setLabels(this.game.labels.a, this.game.labels.b);
     this.fx = new FX();
     this.paused = false; this.ended = false;
-    // Win rates (Trevor: "Trevor 80 percent wins others 25 percent",
-    // 2026-12-05 — was 90%, Trevor changed it to 80%).
-    // Trevor gets the easy game (boost) in about 80% of matches, so he
-    // wins most matches. Everyone else gets the hard game (tough)
-    // in about 75% of matches, so they win about 25%. The numbers are
-    // never shown in the game — no "90%" anywhere.
+    // Win rates (Trevor, 2026-12-07): the chance of getting the easy game
+    // (boost) on the difficulty you picked. Trevor: Easy 90, Mid 80,
+    // Hard 75, Expert 65, Impossible 60. Everyone else: Easy 45, Mid 35,
+    // Hard 25, Expert 10, Impossible 5. If you don't get the easy game,
+    // Trevor plays the difficulty he picked; everyone else gets the hard
+    // game (tough). The numbers are never shown in the game.
     const isOwner = isOwnerName(state.profile?.name);
-    const chance = isOwner ? OWNER_WIN_CHANCE : 0;
-    const boost = chance > 0 && Math.random() * 100 < chance;
-    const tough = !isOwner && Math.random() * 100 >= OTHER_WIN_CHANCE;
+    const diffKey = options.difficulty || 'rookie';
+    const winChance = isOwner
+      ? (OWNER_WIN_CHANCE[diffKey] ?? 80)
+      : (OTHER_WIN_CHANCE[diffKey] ?? 25);
+    const boost = Math.random() * 100 < winChance;
+    const tough = !boost && !isOwner;
     const shop = {
       profile: () => state.profile,
       buy: async (item, cents, tax = 0) => {
