@@ -1072,6 +1072,7 @@ const host = {
   },
   start(options) {
     this.options = options;
+    this.overtime = 0;
     $('#pregame').classList.add('hidden'); $('#results').classList.add('hidden'); $('#pause-menu').classList.add('hidden');
     $('#game-layer').classList.add('playing');
     $('#touch-controls').classList.toggle('on', input.touchMode);
@@ -1146,6 +1147,17 @@ const host = {
     enterHub();
   },
   async finish(result) {
+    // Trevor (2026-12-07): the game never ends until someone loses.
+    // A draw is not an ending — play another round until someone wins
+    // and someone loses. The superpower is not spent on a draw; it
+    // carries into the next round and is only spent when the match
+    // finally ends with a win or a loss.
+    if (result.outcome === 'draw') {
+      this.overtime = (this.overtime || 0) + 1;
+      toast(`It's a draw! Round ${this.overtime + 1} — play until someone wins!`);
+      this.start(this.options);
+      return;
+    }
     // A game must never finish twice: a second finish would save the
     // match a second time and pay the reward twice.
     if (this.ended) return;
