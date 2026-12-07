@@ -748,10 +748,12 @@ function renderGames() {
   // greeting line, NOT a game — just a line, so it is a div, not a
   // button. It replaces the Deepavali line: Deepavali is not in
   // December, and now it is December, so it is Christmas. Every
-  // festival gets its line.
+  // festival gets its line. Trevor: "di pa valid to Christmas" — it
+  // is not yet Christmas, so the line says Christmas is COMING, not
+  // that it is Christmas already.
   const christmasLine = document.createElement('div');
   christmasLine.className = 'christmas-line';
-  christmasLine.innerHTML = `🎄 Merry Christmas! 🎅<br><span>Ho ho ho — may your Christmas be merry and bright!</span>`;
+  christmasLine.innerHTML = `🎄 Christmas is coming! 🎅<br><span>December is here — the big day is on its way!</span>`;
   grid.appendChild(christmasLine);
   const p = state.profile;
   GAMES.forEach((g, i) => {
