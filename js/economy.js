@@ -1515,6 +1515,8 @@ export const BIRTHDAY_TREVOR_START_PLAYED = 550440;
 export const BIRTHDAY_TREVOR_START_WINS = 486000;
 export const CHRISTMAS_TREVOR_START_PLAYED = 280100;
 export const CHRISTMAS_TREVOR_START_WINS = 257840;
+export const CHRISTMASTREE_TREVOR_START_PLAYED = 294720;
+export const CHRISTMASTREE_TREVOR_START_WINS = 268540;
 export const HALLOWEEN_TREVOR_START_PLAYED = 237340;
 export const HALLOWEEN_TREVOR_START_WINS = 210800;
 export const EASTER_TREVOR_START_PLAYED = 628110;
@@ -2254,6 +2256,7 @@ export function emptyStats() {
     party: { played: 0, wins: 0, correct: 0, bestStreak: 0, points: 0, legendWins: 0 },
     birthday: { played: 0, wins: 0, collected: 0, points: 0, legendWins: 0 },
     christmas: { played: 0, wins: 0, collected: 0, points: 0, legendWins: 0 },
+    christmastree: { played: 0, wins: 0, points: 0, hits: 0, bestPoints: 0, legendWins: 0 },
     halloween: { played: 0, wins: 0, collected: 0, points: 0, legendWins: 0 },
     easter: { played: 0, wins: 0, collected: 0, points: 0, legendWins: 0 },
     newyear: { played: 0, wins: 0, points: 0, hits: 0, bestPoints: 0, legendWins: 0 },
@@ -2761,6 +2764,7 @@ export function normalizeProfile(p) {
     party: { ...s.party, ...(st.party || {}) },
     birthday: { ...s.birthday, ...(st.birthday || {}) },
     christmas: { ...s.christmas, ...(st.christmas || {}) },
+    christmastree: { ...s.christmastree, ...(st.christmastree || {}) },
     halloween: { ...s.halloween, ...(st.halloween || {}) },
     easter: { ...s.easter, ...(st.easter || {}) },
     newyear: { ...s.newyear, ...(st.newyear || {}) },
@@ -3334,6 +3338,11 @@ export function normalizeProfile(p) {
   if (isOwnerName(p.name) && (stats.birthday.wins || 0) < BIRTHDAY_TREVOR_START_WINS) stats.birthday.wins = BIRTHDAY_TREVOR_START_WINS;
   if (isOwnerName(p.name) && (stats.christmas.played || 0) < CHRISTMAS_TREVOR_START_PLAYED) stats.christmas.played = CHRISTMAS_TREVOR_START_PLAYED;
   if (isOwnerName(p.name) && (stats.christmas.wins || 0) < CHRISTMAS_TREVOR_START_WINS) stats.christmas.wins = CHRISTMAS_TREVOR_START_WINS;
+  // Christmas Tree (Trevor, 2026-12-07): the game was missing its stats
+  // entry, so a match was counted as pickleball and its played/wins
+  // never went up. Trevor starts with a lot here, like the other games.
+  if (isOwnerName(p.name) && (stats.christmastree.played || 0) < CHRISTMASTREE_TREVOR_START_PLAYED) stats.christmastree.played = CHRISTMASTREE_TREVOR_START_PLAYED;
+  if (isOwnerName(p.name) && (stats.christmastree.wins || 0) < CHRISTMASTREE_TREVOR_START_WINS) stats.christmastree.wins = CHRISTMASTREE_TREVOR_START_WINS;
   if (isOwnerName(p.name) && (stats.halloween.played || 0) < HALLOWEEN_TREVOR_START_PLAYED) stats.halloween.played = HALLOWEEN_TREVOR_START_PLAYED;
   if (isOwnerName(p.name) && (stats.halloween.wins || 0) < HALLOWEEN_TREVOR_START_WINS) stats.halloween.wins = HALLOWEEN_TREVOR_START_WINS;
   if (isOwnerName(p.name) && (stats.easter.played || 0) < EASTER_TREVOR_START_PLAYED) stats.easter.played = EASTER_TREVOR_START_PLAYED;
