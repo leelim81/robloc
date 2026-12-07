@@ -1,7 +1,7 @@
 // Shared progression: points, coins, levels and achievement badges.
 // Every mini game reports a match result here; this file decides the rewards.
 
-export const DIFF_MULT = { rookie: 1, pro: 1.5, legend: 2, boost: 1, tough: 3 };
+export const DIFF_MULT = { rookie: 2, pro: 3, legend: 4.5, boost: 1, tough: 6 };
 export const MAX_POINTS_PER_MATCH = 600;   // keep in sync with firestore.rules (limit 1000)
 export const MAX_COINS_PER_MATCH = 250;    // keep in sync with firestore.rules (limit 500)
 
