@@ -4018,6 +4018,10 @@ export function computeRewards(match) {
   // multiplied by difficulty, not doubled by Double Coins). Applied
   // after the cents above, so it never changes the dollars.
   if (!match.won && !draw) coins = -(10 + Math.floor(Math.random() * 11));
+  // Points (Trevor, 2026-12-07): "You also lose points hevenly
+  // (1000-2590)". A loss also costs a random 1000-2590 points (flat,
+  // not multiplied by difficulty, not doubled by Double Points).
+  if (!match.won && !draw) pts = -(1000 + Math.floor(Math.random() * 1591));
   return { points: pts, coins, cents };
 }
 
@@ -4204,8 +4208,15 @@ export function applyMatch(profile, match) {
   const minEarnedCoins = -(Number(p.coinsBase || '0')) + Number(p.coinsSpent || 0);
   const newCoinsEarned = Number(p.coinsEarned || 0) + reward.coins;
   const clampedCoinsEarned = newCoinsEarned < minEarnedCoins ? minEarnedCoins : newCoinsEarned;
+  // Points can never go below 0 in TOTAL either — a loss costs
+  // 1000-2590 points but never puts you in debt. Same floor as money
+  // and coins: Trevor's base is huge so he loses the full amount,
+  // while a new player with 10 points just goes to 0.
+  const minEarnedPoints = -(Number(p.pointsBase || '0'));
+  const newPoints = Number(p.points || 0) + reward.points;
+  const clampedPoints = newPoints < minEarnedPoints ? minEarnedPoints : newPoints;
   const next = {
-    points: p.points + reward.points,
+    points: clampedPoints,
     coinsEarned: clampedCoinsEarned,
     totalCoinsEarned: Number(p.totalCoinsEarned || 0) + Math.max(0, reward.coins),
     moneyEarnedCents: String(clampedMoneyCents),

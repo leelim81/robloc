@@ -1258,7 +1258,7 @@ const host = {
     }
   },
 };
-function countUp(sel, to, coin, fmt = v => '+' + v) {
+function countUp(sel, to, coin, fmt = v => (v < 0 ? '' : '+') + v) {
   const el = $(sel), t0 = performance.now(), dur = 1100;
   const step = now => {
     const k = Math.min(1, (now - t0) / dur);
