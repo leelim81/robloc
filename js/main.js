@@ -821,6 +821,29 @@ function estimateRank(points, anchor, floor, world) {
   return Math.max(floor, Math.round(Math.pow(world, clamp01(exp)) * (1 + (p % 97) / 1000)));
 }
 const cmpBig = (a, b) => (BigInt(b.value) > BigInt(a.value) ? 1 : BigInt(b.value) < BigInt(a.value) ? -1 : 0);
+// One account per name (Trevor, 2026-12-07): no matter which device an
+// account was made on, if two accounts share a name they are one account
+// on the leaderboard — each name shows only once. Keep the signed-in
+// player's own row when it shares a name, otherwise the highest value;
+// a real player always beats a fake with the same name.
+function dedupeByName(rows) {
+  const byName = new Map();
+  for (const r of rows) {
+    const key = String(r.name || '').toLowerCase();
+    const cur = byName.get(key);
+    if (!cur) { byName.set(key, r); continue; }
+    const curMine = state.user && cur.uid === state.user.uid;
+    const nextMine = state.user && r.uid === state.user.uid;
+    if (nextMine && !curMine) { byName.set(key, r); continue; }
+    if (curMine && !nextMine) continue;
+    const curFake = String(cur.uid).startsWith('fake-');
+    const nextFake = String(r.uid).startsWith('fake-');
+    if (!nextFake && curFake) { byName.set(key, r); continue; }
+    if (nextFake && !curFake) continue;
+    if (BigInt(r.value) > BigInt(cur.value)) byName.set(key, r);
+  }
+  return [...byName.values()];
+}
 
 function buildOverall(rows, world) {
   // If the signed-in player is the owner, use their own profile so they always show at #1.
@@ -835,7 +858,8 @@ function buildOverall(rows, world) {
   }
   // Fill the top 20 with fake players under Trevor (their points sit just
   // below his). Real players keep their own place below the fakes.
-  rows = [...rows.filter(r => !String(r.uid).startsWith('fake-')), ...fakeRows('points')];
+  // One account per name: dedupe so each name shows only once.
+  rows = dedupeByName([...rows.filter(r => !String(r.uid).startsWith('fake-')), ...fakeRows('points')]);
   const owner = rows.find(r => r.role === 'owner');
   const anchor = owner ? BigInt(owner.value) : OWNER_POINTS_FALLBACK;
   const isOwnerViewer = state.user && state.profile?.role === 'owner';
@@ -898,7 +922,8 @@ async function renderLeaderboard() {
       rows = [{ uid: 'owner', name: 'Trevor', avatar: { ...DEFAULT_AVATAR }, role: 'owner', value: ownerValue, points: OWNER_POINTS_FALLBACK, level: OWNER_STATS.levelBase, money: moneyOf(OWNER_STATS), coins: coinsOf(OWNER_STATS), badges: BADGES.length }, ...rows];
       rows.sort(cmpBig);
     }
-    rows = [...rows.filter(r => !String(r.uid).startsWith('fake-')), ...fakeRows(state.lbKind)];
+    // One account per name: dedupe so each name shows only once.
+    rows = dedupeByName([...rows.filter(r => !String(r.uid).startsWith('fake-')), ...fakeRows(state.lbKind)]);
     const isOwnerViewer = state.user && state.profile?.role === 'owner';
     const pool = isOwnerViewer ? rows : rows.filter(r => r.uid !== state.user?.uid);
     pool.sort(cmpBig);
