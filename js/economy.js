@@ -1220,8 +1220,8 @@ export const MAZE_TREVOR_START_WINS = 767690;
 // else starts from 0. (Trevor's numbers, given 2026-11-26.)
 export const PRIZE2_TREVOR_START_PLAYED = 3760;
 export const PRIZE2_TREVOR_START_WINS = 3670;
-export const COOKING_TREVOR_START_PLAYED = 760000000000000;   // 76T
-export const COOKING_TREVOR_START_WINS = 759000000000000;     // 75.9T
+export const COOKING_TREVOR_START_PLAYED = 786430;
+export const COOKING_TREVOR_START_WINS = 714860;
 // The 6 new A-I games: Trevor starts with a LOT of played and wins in
 // every game, like he does in Maze and Hunted. Trevor, 2026-11-27:
 // "Just put a lot don't put everything at nine and don't put unlimited
@@ -3051,6 +3051,15 @@ export function normalizeProfile(p) {
   // Prize Machine 2: Trevor starts with 376 played and 367 won.
   if (isOwnerName(p.name) && (stats.prize2.played || 0) < PRIZE2_TREVOR_START_PLAYED) stats.prize2.played = PRIZE2_TREVOR_START_PLAYED;
   if (isOwnerName(p.name) && (stats.prize2.wins || 0) < PRIZE2_TREVOR_START_WINS) stats.prize2.wins = PRIZE2_TREVOR_START_WINS;
+  // Cooking (Trevor, 2026-12-08): "don't put so many zeros in the win
+  // and played" — the old start was 760 trillion (76T), way above every
+  // other game (hundreds of thousands). The start is now 786,430 /
+  // 714,860. If Trevor's stored numbers are still the old huge ones
+  // (over a billion — nobody can play that many games), bring them down
+  // to the new start. A one-time correction: after that, normal +1 play
+  // accumulates as usual.
+  if (isOwnerName(p.name) && (stats.cooking.played || 0) > 1000000000) stats.cooking.played = COOKING_TREVOR_START_PLAYED;
+  if (isOwnerName(p.name) && (stats.cooking.wins || 0) > 1000000000) stats.cooking.wins = COOKING_TREVOR_START_WINS;
   if (isOwnerName(p.name) && (stats.cooking.played || 0) < COOKING_TREVOR_START_PLAYED) stats.cooking.played = COOKING_TREVOR_START_PLAYED;
   if (isOwnerName(p.name) && (stats.cooking.wins || 0) < COOKING_TREVOR_START_WINS) stats.cooking.wins = COOKING_TREVOR_START_WINS;
   // The 6 new A-I games: Trevor starts with a lot of played and wins.

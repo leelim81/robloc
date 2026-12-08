@@ -159,6 +159,12 @@ button { font: inherit; color: inherit; cursor: pointer; border: 0; background: 
 .role-tag.siwei { background: linear-gradient(90deg, #c084fc, #818cf8); color: #1e1047; }
 .level-row { display: flex; align-items: center; gap: 8px; margin-top: 4px; }
 .level-pill { font-size: 12px; font-weight: 900; background: rgba(163,230,53,.18); color: var(--lime); padding: 1px 8px; border-radius: 999px; }
+/* ELO below the top bar, above the games grid (Trevor, 2026-12-08):
+   "Delete the elo beside the chracter" / "put it where chess is below".
+   It is no longer beside the character in the top bar — it sits here,
+   in the games area where Chess is. */
+.hub-elo-row { display: flex; justify-content: center; margin: 2px 0 10px; }
+.hub-elo-row .level-pill { font-size: 14px; padding: 3px 12px; }
 .xp-bar { width: 110px; height: 8px; border-radius: 99px; background: rgba(255,255,255,.1); overflow: hidden; }
 .xp-fill { height: 100%; width: 0; background: linear-gradient(90deg, var(--lime), #4ade80); border-radius: 99px; transition: width 1s cubic-bezier(.2,.9,.3,1); }
 .balances { display: flex; gap: 8px; margin-left: auto; flex-wrap: wrap; justify-content: flex-end; }
