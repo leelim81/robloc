@@ -273,6 +273,69 @@ function curls(ctx, x, y, r, hair, k) {
   }
 }
 
+// Roblox-type blocky character (Trevor, 2026-12-08): "the chrather that
+// choose make it Roblox type" — the character you choose (your avatar)
+// is a blocky Roblox-style figure: square head with a smile, box torso,
+// box arms and legs. Same 100-unit space as drawHuman (feet at (0,0),
+// up is negative y), front view only, idle/celebrate. Used by
+// drawPortrait and drawAvatarFull — the character you choose. The
+// in-game characters (drawHuman) stay smooth for now.
+export function drawBlockyHuman(ctx, x, y, s, o = {}) {
+  const skin = o.skin || SKINS[1], hair = o.hair || HAIRS[0], shirt = o.shirt || SHIRTS[0];
+  const style = o.style || 'short';
+  const pants = o.shorts || shade(shirt, -0.55);
+  const ph = o.phase || 0, pose = o.pose || 'idle';
+  const outline = 'rgba(15,18,35,.55)';
+  ctx.save();
+  ctx.translate(x, y);
+  if (o.shadow !== false) drawShadow(ctx, 0, 0, 26 * s, 8 * s, 0.38 * (o.alpha ?? 1));
+  ctx.scale(s, s);
+  if (o.alpha !== undefined) ctx.globalAlpha = o.alpha;
+  // Celebrate: bounce up and throw both arms in the air.
+  const bob = pose === 'celebrate' ? -Math.abs(Math.sin(ph * 2)) * 8 : 0;
+  ctx.translate(0, bob);
+  const box = (bx, by, bw, bh, fill) => {
+    ctx.fillStyle = fill; ctx.strokeStyle = outline; ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.rect(bx, by, bw, bh); ctx.fill(); ctx.stroke();
+  };
+  // Long hair goes behind the head (drawn first).
+  if (style === 'long') box(-12, -80, 24, 24, shade(hair, -0.1));
+  // Legs (pants colour).
+  box(-14, -28, 12, 28, pants);
+  box(2, -28, 12, 28, pants);
+  // Torso (shirt colour).
+  box(-16, -58, 32, 30, shirt);
+  // Arms (skin colour). Celebrate: straight up in the air.
+  if (pose === 'celebrate') {
+    box(-25, -86, 8, 28, skin);
+    box(17, -86, 8, 28, skin);
+  } else {
+    box(-25, -56, 8, 28, skin);
+    box(17, -56, 8, 28, skin);
+  }
+  // Head (skin colour).
+  box(-11, -80, 22, 22, skin);
+  // Hair, by style.
+  if (style === 'short') box(-12, -86, 24, 6, hair);
+  else if (style === 'buzz') box(-11, -82, 22, 2, hair);
+  else if (style === 'curly') {
+    box(-11, -86, 7, 6, hair); box(-3, -88, 7, 8, hair); box(5, -86, 7, 6, hair);
+  } else if (style === 'long') {
+    box(-12, -86, 24, 6, hair);
+    box(-13, -80, 2, 22, hair); box(11, -80, 2, 22, hair);
+  } else if (style === 'ponytail') {
+    box(-12, -86, 24, 6, hair);
+    box(11, -80, 7, 6, hair);
+  }
+  // Face: two eyes and a smile, Roblox-style.
+  ctx.fillStyle = '#111827';
+  ctx.fillRect(-6.5, -71, 3, 4.5);
+  ctx.fillRect(3.5, -71, 3, 4.5);
+  ctx.strokeStyle = '#111827'; ctx.lineWidth = 1.6; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.arc(0, -66, 4.5, Math.PI * 0.15, Math.PI * 0.85); ctx.stroke();
+  ctx.restore();
+}
+
 // Square portrait (head and shoulders) for profile chips and leaderboard rows.
 export function drawPortrait(canvas, avatar = DEFAULT_AVATAR, opts = {}) {
   const ctx = canvas.getContext('2d');
@@ -285,7 +348,7 @@ export function drawPortrait(canvas, avatar = DEFAULT_AVATAR, opts = {}) {
     ctx.fillStyle = 'rgba(255,255,255,.12)'; ctx.beginPath(); ctx.arc(w * 0.5, h * 0.42, w * 0.38, 0, Math.PI * 2); ctx.fill();
   }
   const s = w / 44;
-  drawHuman(ctx, w / 2, h + 50 * s, s, { view: 'front', ...avatar, pose: 'idle', shadow: false, face: 'happy' });
+  drawBlockyHuman(ctx, w / 2, h + 50 * s, s, { ...avatar, pose: 'idle', shadow: false });
 }
 
 export function drawAvatarFull(canvas, avatar, t = 0) {
@@ -294,5 +357,5 @@ export function drawAvatarFull(canvas, avatar, t = 0) {
   ctx.clearRect(0, 0, w, h);
   const s = h / 125;
   const phase = t * 2.2;
-  drawHuman(ctx, w / 2, h - 14, s, { view: 'front', ...avatar, phase, moving: 0, pose: Math.floor(t / 3) % 3 === 2 ? 'celebrate' : 'idle', face: 'happy' });
+  drawBlockyHuman(ctx, w / 2, h - 14, s, { ...avatar, phase, pose: Math.floor(t / 3) % 3 === 2 ? 'celebrate' : 'idle' });
 }
