@@ -9,10 +9,16 @@ const CHORD = {
 
 const TRACKS = {
   menu: {
-    bpm: 100,
-    chords: [[41, 'maj7'], [43, 'add9'], [40, 'min7'], [45, 'min7']],
-    drums: { k: 'x.....x...x.....', s: '....x.......x...', h: '..x...x...x...x.', c: '' },
-    bass: 'r.....r.5...r...', arp: '0.1.2.3.2.1.0.2.', arpInst: 'pluck', lead: 'x..x..x...x.x...', leadOct: 72,
+    // Trevor (2026-12-09): "Change the song to no baidon funk sped up" —
+    // "No Batidão Speed Up", the fast Brazilian funk track. All music is
+    // synthesized in code (no audio files), so this is a fast funk
+    // (batidão) track in that style: 150 BPM, four-on-the-floor kick,
+    // snare on 2 & 4, fast hats, heavy driving bass. The key stays
+    // 'menu' because the hub and 382 games play it.
+    bpm: 150,
+    chords: [[45, 'min'], [43, 'maj'], [41, 'min'], [48, 'maj']],
+    drums: { k: 'x...x...x...x...', s: '....x.......x...', h: 'x.x.x.x.x.x.x.x.', c: '....x.......x..x' },
+    bass: 'r..r.5.r.r..5.8.', arp: '0123012301230123', arpInst: 'pluck', lead: 'x.x...x.x.x...x.', leadOct: 72,
   },
   soccer: {
     bpm: 126,
