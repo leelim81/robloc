@@ -16,12 +16,14 @@ const TRACKS = {
     // funk beat. So this track now uses the song's real chords (G minor:
     // Gm, Dm, Cm, D) and a fixed catchy hook (`melody`, scale degrees
     // relative to each chord root) instead of random notes, so it sounds
-    // like a real song. 150 BPM, four-on-the-floor kick, snare on 2 & 4,
-    // fast hats, heavy driving bass. The key stays 'menu' because the
-    // hub and 382 games play it.
+    // like a real song. Trevor then said "The beat is not even correct"
+    // — the beat is the tamborzão, NOT four-on-the-floor: the kick is
+    // the 3-3-2 pattern (steps 0, 3, 6, 8, 11, 14), with the clap on
+    // beats 2 and 4. 150 BPM. The key stays 'menu' because the hub and
+    // 382 games play it.
     bpm: 150,
     chords: [[43, 'min'], [38, 'min'], [36, 'min'], [38, 'maj']],
-    drums: { k: 'x...x...x...x...', s: '....x.......x...', h: 'x.x.x.x.x.x.x.x.', c: '....x.......x..x' },
+    drums: { k: 'x..x..x.x..x..x.', s: '....x.......x...', h: 'x.x.x.x.x.x.x.x.', c: '....x.......x..x' },
     bass: 'r..r.5.r.r..5.8.', arp: '0123012301230123', arpInst: 'pluck', lead: 'x.xx.x.xx.xxx.x.', leadOct: 72,
     melody: [12, null, 12, 10, null, 7, null, 10, 12, null, 12, 10, 7, null, 3, null],
   },
@@ -353,7 +355,7 @@ class AudioEngine {
         const m = root + 36 + tones[+a % tones.length];
         def.arpInst === 'marimba' ? this.mMarimba(t, mtof(m), tr.bus) : this.mPluck(t, mtof(m), tr.bus);
       }
-      if (section >= 2) {
+      if (section >= 0) {
         const mel = tr.melody[bar % tr.melody.length][s];
         if (mel !== null && mel !== undefined) this.mLead(t, mtof(def.leadOct + mel), stepDur * 2.2, tr.bus);
       }
@@ -402,7 +404,7 @@ class AudioEngine {
     o.type = 'square'; o.frequency.value = f; lfo.frequency.value = 5.5; lg.gain.value = 6;
     lfo.connect(lg).connect(o.detune);
     fl.type = 'lowpass'; fl.frequency.value = 2600;
-    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.06, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.18, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
     o.connect(fl).connect(g).connect(bus);
     const rs = ctx.createGain(); rs.gain.value = 0.5; g.connect(rs).connect(this.revSend);
     o.start(t); lfo.start(t); o.stop(t + dur + 0.05); lfo.stop(t + dur + 0.05);

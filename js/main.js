@@ -1073,6 +1073,18 @@ $('#btn-start-over').addEventListener('click', async () => {
 });
 
 // ---------------- game host ----------------
+// Trevor (2026-12-09): "it'll be harder and harder" — when a game
+// continues round after round, each round is one difficulty tier harder
+// than the last (Easy → Mid → Hard → Expert → Impossible), capped at
+// Impossible. A game with a fixed difficulty (Nightmare is always
+// Impossible) stays where it is.
+const DIFF_ORDER = ['boost', 'rookie', 'pro', 'legend', 'tough'];
+function nextHarderDiff(difficulty, fixedDifficulty) {
+  if (fixedDifficulty) return difficulty;
+  const i = DIFF_ORDER.indexOf(difficulty);
+  if (i < 0) return difficulty;
+  return DIFF_ORDER[Math.min(DIFF_ORDER.length - 1, i + 1)];
+}
 const host = {
   game: null, inst: null, raf: 0, paused: false, ended: false, options: {},
   canvas: $('#game-canvas'), view: { W: 1280, H: 720, ox: 0, oy: 0, scale: 1 },
@@ -1190,20 +1202,29 @@ const host = {
     // and someone loses. The superpower is not spent on a draw; it
     // carries into the next round and is only spent when the match
     // finally ends with a win or a loss.
+    // Trevor (2026-12-09): "When I say game continues till someone wins
+    // it'll be harder and harder" — each round after a win or a draw is
+    // HARDER than the last, never easier. The difficulty steps up one
+    // tier per round (Easy → Mid → Hard → Expert → Impossible), capped
+    // at Impossible. A game with a fixed difficulty (Nightmare) stays
+    // where it is.
     if (result.outcome === 'draw') {
       this.overtime = (this.overtime || 0) + 1;
       const round = this.overtime;
       toast(`It's a draw! Round ${round + 1} — play until someone wins!`);
+      this.options = { ...this.options, difficulty: nextHarderDiff(this.options.difficulty, this.game.fixedDifficulty) };
       this.start(this.options);
       this.overtime = round;
       return;
     }
     // Trevor (2026-12-07): "when I'm playing the game stops and says
     // victory" — a WIN does not end the game either. Only a LOSS ends
-    // it. When you win a round, you keep the reward for that round
-    // and play another round, until you lose. The superpower is NOT
-    // spent on a won round — it carries into the next round, like on
-    // a draw, and is only spent when the match finally ends.
+    // it. When you win a round, you keep the reward for that round and
+    // play another round, until you lose. The superpower is NOT spent
+    // on a won round — it carries into the next round, like on a draw,
+    // and is only spent when the match finally ends.
+    // Trevor (2026-12-09): harder and harder — a won round also steps
+    // the difficulty up one tier for the next round (see the draw branch).
     if (result.outcome === 'win') {
       this.overtime = (this.overtime || 0) + 1;
       const round = this.overtime;
@@ -1218,6 +1239,7 @@ const host = {
         console.warn('Could not save the round reward', e);
         toast(`You won Round ${round + 1}! Keep going until someone loses!`);
       }
+      this.options = { ...this.options, difficulty: nextHarderDiff(this.options.difficulty, this.game.fixedDifficulty) };
       this.start(this.options);
       this.overtime = round;
       return;

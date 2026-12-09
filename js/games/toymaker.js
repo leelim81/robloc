@@ -17,7 +17,13 @@ const DIFF = {
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
 const BINS = [['🧸', 'Cuddly'], ['🚗', 'Wheels'], ['🎨', 'Craft']];
-const ITEMS = [['🧸', 'Teddy', 0], ['🐰', 'Bunny', 0], ['🪀', 'Yo-yo', 0], ['🚗', 'Car', 1], ['🚂', 'Train', 1], ['🛴', 'Scooter', 1], ['🎨', 'Paint', 2], ['🖍️', 'Crayon', 2], ['🧩', 'Puzzle', 2]];   // [emoji, name, correctBin]
+// Trevor (2026-12-09): "the toy is always the same three" — the game
+// was boring because it only ever showed the same few toys. Now there
+// are many more toys in each bin, so a different toy shows up each time.
+const ITEMS = [['🧸', 'Teddy', 0], ['🐰', 'Bunny', 0], ['🪀', 'Yo-yo', 0], ['🚗', 'Car', 1], ['🚂', 'Train', 1], ['🛴', 'Scooter', 1], ['🎨', 'Paint', 2], ['🖍️', 'Crayon', 2], ['🧩', 'Puzzle', 2],
+  ['🎎', 'Doll', 0], ['🐱', 'Kitten', 0], ['🐶', 'Puppy', 0], ['🦆', 'Duck', 0], ['🐼', 'Panda', 0], ['🐵', 'Monkey', 0], ['🐘', 'Elephant', 0], ['🦁', 'Lion', 0], ['🐯', 'Tiger', 0], ['🦊', 'Fox', 0],
+  ['🚌', 'Bus', 1], ['🚚', 'Truck', 1], ['🚲', 'Bike', 1], ['✈️', 'Plane', 1], ['⛵', 'Boat', 1], ['🚁', 'Helicopter', 1], ['🚜', 'Tractor', 1], ['🚒', 'Fire Truck', 1], ['🚓', 'Police Car', 1], ['🚑', 'Ambulance', 1],
+  ['🧱', 'Blocks', 2], ['📿', 'Beads', 2], ['⭐', 'Star Sticker', 2], ['📄', 'Paper', 2], ['✂️', 'Scissors', 2], ['🖊️', 'Marker', 2], ['🎀', 'Ribbon', 2], ['🔘', 'Button', 2], ['🎭', 'Mask', 2], ['🪁', 'Kite', 2]];   // [emoji, name, correctBin]
 const SORT_PTS = 15, WRONG_PTS = 5;
 
 function create(env) {

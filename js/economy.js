@@ -4021,16 +4021,18 @@ export function computeRewards(match) {
   if (match.doubleCoins) coins = Math.min(MAX_COINS_PER_MATCH * 2, coins * 2);
   // Dollars (Trevor, 2026-12-06): "If you lose you lose money ($50-80)".
   // Win = 75c per coin + $50 bonus, so a win pays clearly more than the
-  // most a loss can cost. A loss COSTS a random $50-$80, and (Trevor,
-  // 2026-12-07) also 10-20 coins. A draw is in between. The Shield
-  // superpower turns a loss into a draw, so it also saves you the
-  // $50-$80 (and the coins). (Was: win +$10, loss +$1 — losing still
+  // most a loss can cost. (Was: win +$10, loss +$1 — losing still
   // earned money.)
+  // Trevor (2026-12-09): "When the person wins they earn the money
+  // already than when lose they don't minus money" — a loss no longer
+  // costs money. You still lose 10-20 coins and 1000-2590 points on a
+  // loss (his earlier requests), but the dollars stay. A draw is in
+  // between. The Shield superpower turns a loss into a draw.
   const cents = match.won
     ? coins * 75 + 5000 + Math.floor(Math.random() * 100)
     : draw
       ? coins * 75 + 500 + Math.floor(Math.random() * 100)
-      : -(5000 + Math.floor(Math.random() * 3001));
+      : 0;
   // Coins (Trevor, 2026-12-07): "When you lose you lose coins also
   // (10-20)". A loss also costs a random 10-20 coins (flat, not
   // multiplied by difficulty, not doubled by Double Coins). Applied
@@ -4211,10 +4213,8 @@ export function applyMatch(profile, match) {
   // drops below 2500, nobody drops below 0.
   const eloFloor = isOwnerName(p.name) ? TREVOR_ELO : 0;
   const newElo = Math.max(eloFloor, (p.elo || 0) + (match.won ? ELO_WIN : match.draw ? ELO_DRAW : ELO_LOSS));
-  // Money can never go below $0 in TOTAL — a loss costs $50-$80 but
-  // never puts you in debt. The floor is on the total (base + earned -
-  // spent), not on the earned field alone: Trevor's base is huge so he
-  // loses the full $50-$80, while a new player with $10 just goes to $0.
+  // Money can never go below $0 in TOTAL. (Trevor, 2026-12-09: a loss no
+  // longer costs money, so this floor now only matters for spends.)
   const minEarnedCents = -(BigInt(p.moneyBase || '0') * 100n) + BigInt(p.moneySpentCents || '0');
   const newMoneyCents = BigInt(p.moneyEarnedCents || '0') + BigInt(reward.cents);
   const clampedMoneyCents = newMoneyCents < minEarnedCents ? minEarnedCents : newMoneyCents;
