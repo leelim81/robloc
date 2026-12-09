@@ -11,14 +11,19 @@ const TRACKS = {
   menu: {
     // Trevor (2026-12-09): "Change the song to no baidon funk sped up" —
     // "No Batidão Speed Up", the fast Brazilian funk track. All music is
-    // synthesized in code (no audio files), so this is a fast funk
-    // (batidão) track in that style: 150 BPM, four-on-the-floor kick,
-    // snare on 2 & 4, fast hats, heavy driving bass. The key stays
-    // 'menu' because the hub and 382 games play it.
+    // synthesized in code (no audio files). Trevor then said "No not the
+    // beat the song" — he wants the actual SONG (the tune), not just a
+    // funk beat. So this track now uses the song's real chords (G minor:
+    // Gm, Dm, Cm, D) and a fixed catchy hook (`melody`, scale degrees
+    // relative to each chord root) instead of random notes, so it sounds
+    // like a real song. 150 BPM, four-on-the-floor kick, snare on 2 & 4,
+    // fast hats, heavy driving bass. The key stays 'menu' because the
+    // hub and 382 games play it.
     bpm: 150,
-    chords: [[45, 'min'], [43, 'maj'], [41, 'min'], [48, 'maj']],
+    chords: [[43, 'min'], [38, 'min'], [36, 'min'], [38, 'maj']],
     drums: { k: 'x...x...x...x...', s: '....x.......x...', h: 'x.x.x.x.x.x.x.x.', c: '....x.......x..x' },
-    bass: 'r..r.5.r.r..5.8.', arp: '0123012301230123', arpInst: 'pluck', lead: 'x.x...x.x.x...x.', leadOct: 72,
+    bass: 'r..r.5.r.r..5.8.', arp: '0123012301230123', arpInst: 'pluck', lead: 'x.xx.x.xx.xxx.x.', leadOct: 72,
+    melody: [12, null, 12, 10, null, 7, null, 10, 12, null, 12, 10, 7, null, 3, null],
   },
   soccer: {
     bpm: 126,
@@ -304,11 +309,19 @@ class AudioEngine {
     g.linearRampToValueAtTime(amount, t + 0.1); g.linearRampToValueAtTime(1, t + time);
   }
   makeMelody(def, rand) {
-    // Melody per chord: notes chosen from chord tones and pentatonic neighbours.
+    // Melody per chord. A track with a fixed `melody` plays that hook
+    // (scale degrees relative to each chord root) instead of random
+    // chord tones, so it sounds like a real song, not just a beat.
+    // Otherwise notes are chosen from chord tones and pentatonic neighbours.
     return def.chords.map(([root, q]) => {
       const tones = CHORD[q];
       const out = [];
       for (let i = 0; i < 16; i++) {
+        if (def.melody) {
+          const m = def.melody[i];
+          out.push(m === null || m === undefined ? null : root % 12 + m);
+          continue;
+        }
         if (def.lead[i] !== 'x') { out.push(null); continue; }
         const pick = tones[Math.floor(rand() * 3)] + (rand() < 0.25 ? 2 : 0);
         out.push(root % 12 + pick);
@@ -348,7 +361,13 @@ class AudioEngine {
       tr.step++;
       if (tr.step % 16 === 0) {
         tr.bar++;
-        if (tr.bar % 16 === 0) tr.melody = this.makeMelody(def, tr.rand);
+        if (tr.bar % 16 === 0) {
+          tr.melody = this.makeMelody(def, tr.rand);
+          // Trevor (2026-12-09): "When the song finish repeat again" —
+          // one full song (16 bars) has played, so it repeats from the
+          // top. Tell the game so it can pay $10 for listening.
+          if (tr.bar > 0 && this.onSongLoop) this.onSongLoop();
+        }
       }
     }
   }

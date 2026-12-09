@@ -291,6 +291,30 @@ class FirebaseBackend {
     return { profile, reward, newBadges };
   }
 
+  // Trevor (2026-12-09): "the person earns $10 For listening" — each
+  // time the song finishes a full play (16 bars) and repeats, the
+  // listener earns $10. Device-first like a match reward: the $10 is
+  // kept on this device (wallet high-water mark) right away, and the
+  // cloud sync runs in the background.
+  async grantListening(currentProfile) {
+    const LISTEN_CENTS = 1000; // $10
+    const p = currentProfile ? normalizeProfile(currentProfile) : await this.loadProfile();
+    if (!p) throw new Error('Profile missing');
+    const profile = { ...p, moneyEarnedCents: String(BigInt(p.moneyEarnedCents || '0') + BigInt(LISTEN_CENTS)) };
+    writeWallet(p.name, profile);
+    this.withRepair(() => this.F.runTransaction(this.db, async tx => {
+      const snap = await tx.get(this.userRef());
+      if (!snap.exists()) throw new Error('Profile missing');
+      const raw = normalizeProfile(snap.data());
+      tx.update(this.userRef(), {
+        moneyEarnedCents: String(BigInt(raw.moneyEarnedCents || '0') + BigInt(LISTEN_CENTS)),
+        lastAward: this.F.serverTimestamp(),
+        ...PLAYER_ROLE,
+      });
+    })).catch(e => console.warn('Listening reward kept on this device only', e));
+    return { profile };
+  }
+
   // Spend dollars AND coins on a superpower, like a real game. Throws
   // { code: 'not-enough' } when the player cannot afford either price.
   // Buy a superpower with dollars AND coins. Like a shop purchase, the
@@ -559,6 +583,15 @@ class DemoBackend {
     this.write(profile);
     writeWallet(profile.name, profile);
     return { profile, reward, newBadges };
+  }
+  // Trevor (2026-12-09): the person earns $10 for listening — each
+  // time the song finishes a full play (16 bars) and repeats.
+  async grantListening() {
+    const p = normalizeProfile(this.read());
+    const profile = { ...p, moneyEarnedCents: String(BigInt(p.moneyEarnedCents || '0') + 1000n) };
+    this.write(profile);
+    writeWallet(p.name, profile);
+    return { profile };
   }
   // Spend dollars AND coins on a superpower, like a real game. Throws
   // { code: 'not-enough' } when the player cannot afford either price.
