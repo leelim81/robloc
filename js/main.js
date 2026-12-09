@@ -457,14 +457,15 @@ async function boot() {
   }
   // Trevor (2026-12-09): "When the song finish repeat again and also
   // the person earns $10 For listening" — each time the song finishes a
-  // full play (16 bars) and repeats, the listener earns $10.
+  // full play (16 bars) and repeats, the listener earns $1. (Trevor
+  // first said $10, then corrected it: "$1 not $10".)
   audio.onSongLoop = async () => {
     if (!state.profile) return;
     try {
       const res = await backend.grantListening(state.profile);
       state.profile = normalizeProfile(res.profile);
       renderTopbar(false);
-      toast('You earned $10 for listening! 🎵');
+      toast('You earned $1 for listening! 🎵');
     } catch (e) {
       console.warn('Could not save the listening reward', e);
     }

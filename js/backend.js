@@ -293,11 +293,12 @@ class FirebaseBackend {
 
   // Trevor (2026-12-09): "the person earns $10 For listening" — each
   // time the song finishes a full play (16 bars) and repeats, the
-  // listener earns $10. Device-first like a match reward: the $10 is
-  // kept on this device (wallet high-water mark) right away, and the
-  // cloud sync runs in the background.
+  // listener earns $10. Trevor then corrected it (2026-12-09): "$1 not
+  // $10" — the listening reward is $1, not $10. Device-first like a
+  // match reward: the $1 is kept on this device (wallet high-water
+  // mark) right away, and the cloud sync runs in the background.
   async grantListening(currentProfile) {
-    const LISTEN_CENTS = 1000; // $10
+    const LISTEN_CENTS = 100; // $1
     const p = currentProfile ? normalizeProfile(currentProfile) : await this.loadProfile();
     if (!p) throw new Error('Profile missing');
     const profile = { ...p, moneyEarnedCents: String(BigInt(p.moneyEarnedCents || '0') + BigInt(LISTEN_CENTS)) };
@@ -584,11 +585,12 @@ class DemoBackend {
     writeWallet(profile.name, profile);
     return { profile, reward, newBadges };
   }
-  // Trevor (2026-12-09): the person earns $10 for listening — each
+  // Trevor (2026-12-09): the person earns $1 for listening — each
   // time the song finishes a full play (16 bars) and repeats.
+  // (Trevor first said $10, then corrected it: "$1 not $10".)
   async grantListening() {
     const p = normalizeProfile(this.read());
-    const profile = { ...p, moneyEarnedCents: String(BigInt(p.moneyEarnedCents || '0') + 1000n) };
+    const profile = { ...p, moneyEarnedCents: String(BigInt(p.moneyEarnedCents || '0') + 100n) };
     this.write(profile);
     writeWallet(p.name, profile);
     return { profile };
