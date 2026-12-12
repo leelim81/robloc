@@ -13,18 +13,20 @@ const TRACKS = {
     // "No Batidão Speed Up", the fast Brazilian funk track. All music is
     // synthesized in code (no audio files). Trevor then said "No not the
     // beat the song" — he wants the actual SONG (the tune), not just a
-    // funk beat. So this track now uses the song's real chords (G minor:
-    // Gm, Dm, Cm, D) and a fixed catchy hook (`melody`, scale degrees
-    // relative to each chord root) instead of random notes, so it sounds
-    // like a real song. Trevor then said "The beat is not even correct"
-    // — the beat is the tamborzão, NOT four-on-the-floor: the kick is
-    // the 3-3-2 pattern (steps 0, 3, 6, 8, 11, 14), with the clap on
-    // beats 2 and 4. 150 BPM. The key stays 'menu' because the hub and
-    // 382 games play it.
-    bpm: 150,
-    chords: [[43, 'min'], [38, 'min'], [36, 'min'], [38, 'maj']],
+    // funk beat. So this track uses the song's chords and a fixed catchy
+    // hook (`melody`, scale degrees relative to each chord root) instead
+    // of random notes, so it sounds like a real song. Trevor then said
+    // "The beat is not even correct" — the beat is the tamborzão, NOT
+    // four-on-the-floor: the kick is the 3-3-2 pattern (steps 0, 3, 6,
+    // 8, 11, 14), with the clap on beats 2 and 4. Trevor then said "It
+    // dowent soun like no baidao funk super sped up" — so now it is in
+    // the song's real key (F minor, melody opens F-C-Bb-Ab), SUPER sped
+    // up (175 BPM), and the lead is a phonk cowbell, not a plain square
+    // wave. The key stays 'menu' because the hub and 382 games play it.
+    bpm: 175,
+    chords: [[41, 'min'], [37, 'maj'], [44, 'maj'], [39, 'maj']],
     drums: { k: 'x..x..x.x..x..x.', s: '....x.......x...', h: 'x.x.x.x.x.x.x.x.', c: '....x.......x..x' },
-    bass: 'r..r.5.r.r..5.8.', arp: '0123012301230123', arpInst: 'pluck', lead: 'x.xx.x.xx.xxx.x.', leadOct: 72,
+    bass: 'r..r.5.r.r..5.8.', arp: '0123012301230123', arpInst: 'pluck', lead: 'x.xx.x.xx.xxx.x.', leadOct: 72, leadInst: 'cowbell',
     melody: [12, null, 12, 10, null, 7, null, 10, 12, null, 12, 10, 7, null, 3, null],
   },
   soccer: {
@@ -357,7 +359,10 @@ class AudioEngine {
       }
       if (section >= 0) {
         const mel = tr.melody[bar % tr.melody.length][s];
-        if (mel !== null && mel !== undefined) this.mLead(t, mtof(def.leadOct + mel), stepDur * 2.2, tr.bus);
+        if (mel !== null && mel !== undefined) {
+          if (def.leadInst === 'cowbell') this.mCowbell(t, mtof(def.leadOct + mel), stepDur * 2.2, tr.bus);
+          else this.mLead(t, mtof(def.leadOct + mel), stepDur * 2.2, tr.bus);
+        }
       }
       tr.next += stepDur * (s % 2 === 1 ? 0.96 : 1.04);
       tr.step++;
@@ -408,6 +413,21 @@ class AudioEngine {
     o.connect(fl).connect(g).connect(bus);
     const rs = ctx.createGain(); rs.gain.value = 0.5; g.connect(rs).connect(this.revSend);
     o.start(t); lfo.start(t); o.stop(t + dur + 0.05); lfo.stop(t + dur + 0.05);
+  }
+  mCowbell(t, f, dur, bus) {
+    // Phonk cowbell: two detuned square partials through a bandpass,
+    // fast metallic decay — the signature No Batidão sound. Trevor:
+    // "It dowent soun like no baidao funk super sped up".
+    const ctx = this.ctx, g = ctx.createGain(), fl = ctx.createBiquadFilter();
+    const len = Math.max(dur, 0.18);
+    fl.type = 'bandpass'; fl.frequency.value = Math.min(4000, f * 3); fl.Q.value = 1.2;
+    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.22, t + 0.005); g.gain.exponentialRampToValueAtTime(0.0001, t + len);
+    fl.connect(g).connect(bus);
+    const rs = ctx.createGain(); rs.gain.value = 0.35; g.connect(rs).connect(this.revSend);
+    for (const mult of [1, 1.483]) {
+      const o = ctx.createOscillator(); o.type = 'square'; o.frequency.value = f * mult;
+      o.connect(fl); o.start(t); o.stop(t + len + 0.05);
+    }
   }
 }
 
